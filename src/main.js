@@ -2,7 +2,7 @@
 const { app, BrowserWindow, ipcMain, safeStorage, dialog, shell } = require('electron');
 const fs = require('fs');
 const path = require('path');
-const { PRESETS, createProvider } = require('./lib/providers');
+const { PRESETS, createProvider, checkOllama } = require('./lib/providers');
 const { createTools } = require('./lib/tools');
 const { runAgent } = require('./lib/harness');
 
@@ -67,6 +67,12 @@ ipcMain.handle('presets', () => PRESETS);
 ipcMain.handle('keys:get', () => ({ keys: loadKeys(), encrypted: safeStorage.isEncryptionAvailable() }));
 ipcMain.handle('keys:save', (_e, keys) => saveKeys(keys));
 ipcMain.handle('workspace:path', () => workspaceDir());
+ipcMain.handle('ollama:check', async (_e, baseUrl) => {
+  const base = String(baseUrl || 'http://localhost:11434');
+  if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/.test(base))
+    return { ok: false, models: [], error: '只检测本机 Ollama（localhost）' };
+  return checkOllama(base);
+});
 ipcMain.handle('export:file', async (_e, { name, content }) => {
   const r = await dialog.showSaveDialog(win, { defaultPath: name });
   if (r.canceled) return null;
@@ -88,7 +94,7 @@ ipcMain.handle('chat:run', async (e, req) => {
     send('approval', { approvalId: id, action });
     setTimeout(() => { if (approvals.has(id)) { approvals.delete(id); resolve(false); } }, 120000);
   });
-  const tools = toolsEnabled ? createTools({ workspaceDir: workspaceDir(), approve }) : [];
+  const tools = (toolsEnabled && !preset.noTools) ? createTools({ workspaceDir: workspaceDir(), approve }) : [];
   const controller = new AbortController();
   runs.set(runId, controller);
   try {

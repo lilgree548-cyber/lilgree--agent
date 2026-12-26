@@ -25,26 +25,33 @@
 
 桌面版的 Windows 文件名包含 `Windows-x64.exe`，macOS 通用安装包的文件名包含 `macOS-universal.dmg`。可在 [版本列表](https://github.com/lilgree548-cyber/lilgree--agent/releases) 查看已发布的附件。
 
-打开桌面版即可进入演示模式，无需 Key。试试「计算 (12+8)*3」，它会调用计算器工具。
+打开桌面版，默认「🆓 免费助手（免Key直接用）」无需注册、无需 Key，下载就能聊真实模型（免费通道有限流，见下）。
 
 ## ✨ 功能
 
-- **多模型 API**：🆓 免费的 Google Gemini / Groq / OpenRouter 免费模型 / 本地 Ollama，加上 OpenAI、DeepSeek、xAI Grok、Moonshot Kimi、Anthropic Claude 与任意自定义 OpenAI 兼容端点。流式输出、模型自由切换。
+- **多模型 API**：🆓 免 Key 免费通道（下载直接用）+ 本地 Ollama（长期不限量）+ 免费领 Key 的 Google Gemini / Groq / OpenRouter，加上 OpenAI、DeepSeek、xAI Grok、Moonshot Kimi、Anthropic Claude 与任意自定义 OpenAI 兼容端点。流式输出、模型自由切换。
 - **Agent Harness**：完整的 模型 ⇄ 工具 循环（function calling），内置工具：计算器、当前时间、网页抓取、工作区文件列/读/写（**写文件必须经你在界面上批准**）。可设工具调用上限、有停止按钮、显示 token 用量、错误直接呈现。
 - **分组管理（借鉴 Grokbot 的组织方式）**：左侧「分组 → Agent → 对话」三级结构。每个 Agent 独立人设（系统提示词）、头像、颜色、供应商/模型、温度、工具开关。对话可新建/重命名/删除/搜索/导出 Markdown，设置可导入导出（不含 Key）。
 - **UI**：借鉴 Apple 的清爽与 Google Material 的层级感——毛玻璃侧边栏、圆角卡片、明暗主题、Markdown + 代码块一键复制、快捷键（Ctrl/⌘+K 搜索、Ctrl/⌘+N 新对话）。
 - **本地优先**：对话与设置只存本机；API Key 用系统钥匙串加密（Electron `safeStorage`），永不上传、永不进仓库。
 
-## 🆓 免费模型（不用花钱）
+## 🆓 免费模型（下载直接用，不用花钱）
 
-本应用不内置共享 Key（会被滥用封禁、也违反各家条款），但下面四家都有**免费档、无需绑卡**，自己领一个 Key 粘贴进「⚙️ 设置」对应行保存就能用，默认的「免费助手」Agent 已预设好 Gemini：
+**默认就是免费的**：打开应用，第一个 Agent「🆓 免费助手（免Key直接用）」走 Pollinations 匿名免费通道，**无需注册、无需 Key、不用绑卡**，任何人下载下来就能直接聊。
 
-| 免费方案 | 特点 | 领 Key | 额度/注意 |
+诚实说明三条免费路线的区别（本应用不内置共享 Key——会被滥用封禁、也违反各家条款）：
+
+| 路线 | 怎么用 | 限制 |
+|---|---|---|
+| **免费通道（默认）** ⭐ | 下载打开直接聊，模型 `openai-fast` | 匿名限流：同一时间 1 个请求、两次间隔至少约 45 秒、每天最多约 100 次、回复较短；排队时可能等较久；尽力而为服务、**无可用性保障**，哪天停了不奇怪；此通道不启用工具调用 |
+| **Ollama 本地**（长期不限量） | [ollama.com](https://ollama.com) 装 Ollama → 终端 `ollama pull qwen2.5:1.5b` → 应用里选「Ollama 本地」（设置里有「🔍 检测本地 Ollama」按钮） | 完全免费、离线、不限量、数据不出本机；需下载模型，速度/智力取决于你的电脑 |
+| **免费领 Key 升级** | 设置里点「免费领 Key」注册后粘贴保存 | 见下表，模型更强、限流更宽松 |
+
+| 免费 Key 方案 | 特点 | 领 Key | 额度/注意 |
 |---|---|---|---|
 | **Google Gemini** ⭐推荐 | 免费档最强，`gemini-2.5-flash` | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) | Flash 模型每日免费额度；⚠️ 免费档数据会被 Google 用于改进产品，敏感内容慎用 |
 | **Groq** | 速度最快，`openai/gpt-oss-120b` | [console.groq.com/keys](https://console.groq.com/keys) | 免费档有每分钟/每日请求上限，超限稍等即可 |
 | **OpenRouter** | 免费模型最多，`openrouter/free` 路由 | [openrouter.ai/keys](https://openrouter.ai/keys) | 只用带 `:free` 的模型才不花钱，约 20 次/分钟、50 次/天；免费名单会轮换，失效去 [openrouter.ai/models](https://openrouter.ai/models) 筛 Free 换新模型 ID 填到顶部模型框 |
-| **Ollama** | 本地离线、不限量、数据不出本机 | [ollama.com](https://ollama.com)（无需 Key） | 需下载模型（如 `ollama pull qwen2.5`），速度取决于你的电脑 |
 
 额度与模型名单以各官网为准、会变动；模型 ID 都能在应用顶部模型框里改。
 
@@ -62,6 +69,7 @@
 | Google Gemini 🆓 | aistudio.google.com/apikey | `https://generativelanguage.googleapis.com/v1beta` |
 | Groq 🆓 | console.groq.com/keys | `https://api.groq.com/openai/v1` |
 | OpenRouter 🆓 | openrouter.ai/keys | `https://openrouter.ai/api/v1` |
+| 免费通道（免 Key 🆓） | 无需注册 | `https://text.pollinations.ai` |
 | Ollama（本地 🆓） | ollama.com | `http://localhost:11434` |
 
 ## 🏗️ 架构
@@ -74,7 +82,7 @@ flowchart LR
   Harness --> P2[Anthropic Claude]
   Harness --> P3[Google Gemini]
   Harness --> P4[Ollama 本地]
-  Harness --> P5[演示 Mock]
+  Harness --> P5[免费通道 Pollinations 免Key / 演示 Mock]
   Harness --> Tools[工具: 计算器/时间/网页/文件<br/>写文件需用户批准]
   Main --> Store[(本地 data.json<br/>Key 钥匙串加密)]
 ```

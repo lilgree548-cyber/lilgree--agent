@@ -11,7 +11,8 @@ async function runAgent({ provider, messages, tools = [], temperature, maxIterat
   let usage = null;
   for (let iter = 0; iter <= maxIterations; iter++) {
     if (signal && signal.aborted) throw Object.assign(new Error('已停止'), { name: 'AbortError' });
-    const res = await provider.chat({ messages: msgs, tools, temperature, onToken, signal });
+    const res = await provider.chat({ messages: msgs, tools, temperature, onToken, signal,
+      onStatus: onEvent ? (message) => onEvent({ type: 'status', message }) : undefined });
     if (res.usage) usage = res.usage;
     const calls = res.toolCalls || [];
     msgs.push({ role: 'assistant', content: res.content || '', toolCalls: calls.length ? calls : undefined });

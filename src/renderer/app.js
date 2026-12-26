@@ -36,9 +36,9 @@ function defaultState() {
   const g1 = uid(), g2 = uid(), g3 = uid();
   const mk = (groupId, name, emoji, color, prompt) => ({ id: uid(), groupId, name, emoji, color, systemPrompt: prompt,
     providerId: 'demo', model: 'gree-demo-1', temperature: 0.7, toolsEnabled: true });
-  const freeAgent = mk(g1, '免费助手（先领免费Key）', '🆓', COLORS[5],
-    '你是 LilGree Agent 的免费助手。如果用户还没配置 API Key，提醒他：点左下角设置，按 🆓免费 标记去 Gemini / Groq / OpenRouter 免费领 Key（无需绑卡）粘贴保存即可使用；Gemini 免费档最强、Groq 最快、OpenRouter 免费模型最多、Ollama 本地离线不限量。回答简洁准确，善用工具。');
-  freeAgent.providerId = 'gemini'; freeAgent.model = 'gemini-2.5-flash';
+  const freeAgent = mk(g1, '免费助手（免Key直接用）', '🆓', COLORS[5],
+    '你是 LilGree Agent 的免费助手，走免 Key 免费通道，回答简洁准确。如果用户问起限流或想用更强模型，告诉他：免费通道两次请求需间隔约 45 秒、每天约 100 次；长期不限量可装本地 Ollama（设置里有指南和检测按钮）；想要更强模型可到设置里免费领 Gemini / Groq / OpenRouter 的 Key（无需绑卡）。');
+  freeAgent.providerId = 'pollinations'; freeAgent.model = 'openai-fast'; freeAgent.toolsEnabled = false;
   const agents = [
     freeAgent,
     mk(g1, '通用助手', '🤖', COLORS[0], '你是 LilGree Agent，一个乐于助人、回答简洁准确的中文 AI 助手。需要计算、查时间、抓网页或读写工作区文件时，主动调用工具。'),
@@ -135,7 +135,7 @@ function renderMessages() {
   const c = conv(); const a = agent();
   if (!c || !c.messages.length) {
     box.innerHTML = '<div class="empty"><div class="big">' + esc(a.emoji) + '</div><h1>' + esc(a.name) + '</h1>' +
-      '<div>多模型 · 工具调用 · 分组管理。演示模式无需 Key，填入 API Key 即可用真实大模型。</div>' +
+      '<div>多模型 · 工具调用 · 分组管理。默认「免费助手」免 Key 直接下载就能聊；长期不限量装本地 Ollama，更强模型可免费领 Key（见设置）。</div>' +
       '<div class="chips"><button>计算 (12+8)*3^2</button><button>现在几点？</button><button>帮我写一首关于秋天的短诗</button></div></div>';
     box.querySelectorAll('.chips button').forEach(b => b.onclick = () => { $('#input').value = b.textContent; send(); });
     return;
@@ -192,6 +192,8 @@ window.api.onChatEvent(ev => {
     streaming.text += ev.text;
     streaming.el.querySelector('.bubble').innerHTML = md(streaming.text);
     $('#messages').scrollTop = $('#messages').scrollHeight;
+  } else if (ev.type === 'status') {
+    if (!streaming.text) streaming.el.querySelector('.bubble').innerHTML = '<em>' + esc(ev.message) + '</em>';
   } else if (ev.type === 'tool_start') {
     const d = document.createElement('div'); d.className = 'tool-note';
     d.textContent = '🔧 调用工具 ' + ev.name + ' ' + JSON.stringify(ev.args);
@@ -232,8 +234,8 @@ function approvalModal(ev) {
 }
 function agentModal(existing) {
   const a = existing || { name: '新 Agent', emoji: '✨', color: COLORS[state.agents.length % COLORS.length],
-    groupId: state.groups[0].id, systemPrompt: '你是一个乐于助人的中文 AI 助手。', providerId: 'demo',
-    model: 'gree-demo-1', temperature: 0.7, toolsEnabled: true };
+    groupId: state.groups[0].id, systemPrompt: '你是一个乐于助人的中文 AI 助手。', providerId: 'pollinations',
+    model: 'openai-fast', temperature: 0.7, toolsEnabled: true };
   openModal(existing ? '编辑 Agent' : '新建 Agent',
     '<div class="row"><div class="field"><label>名称</label><input id="agName" value="' + esc(a.name) + '"></div>' +
     '<div class="field"><label>头像 Emoji</label><input id="agEmoji" value="' + esc(a.emoji) + '"></div>' +
@@ -267,18 +269,31 @@ async function settingsModal() {
   openModal('设置 / API Keys',
     '<p class="note">Key 只保存在本机' + (keysInfo.encrypted ? '（已用系统钥匙串加密）' : '（⚠️ 当前系统无可用钥匙串，Key 以 base64 存于本机，请注意）') +
     '，不会上传、不会进仓库。Agent 工作区：<code>' + esc(ws) + '</code></p>' +
-    '<p class="note">🆓 <strong>免费模型怎么选</strong>：<strong>Gemini</strong> 免费档最强（AI Studio 免费领 Key、无需绑卡；但免费档数据会被用于改进产品，敏感内容慎用）；<strong>Groq</strong> 速度最快；<strong>OpenRouter</strong> 免费模型最多（只用 :free 模型，约 50 次/天，名单会轮换）；<strong>Ollama</strong> 本地离线不限量（需下载模型）。点供应商旁的「免费领 Key」注册后把 Key 粘贴到对应行保存即可。本应用不内置共享 Key（会被滥用封禁），每人用自己的免费 Key。</p>' +
+    '<p class="note">🆓 <strong>免费怎么用</strong>：<strong>免费通道（默认）</strong>免注册免 Key、下载直接聊，但限流（间隔约 45 秒、约 100 次/天、可能排队、无可用性保障）；<strong>Ollama 本地</strong>长期真正免费、离线不限量（装 Ollama + 下载小模型，下方有检测按钮）；想要更强模型再免费领 Key：<strong>Gemini</strong> 最强（免费档数据会被用于改进产品，敏感内容慎用）、<strong>Groq</strong> 最快、<strong>OpenRouter</strong> 免费模型最多。本应用不内置共享 Key（会被滥用封禁），免费通道走匿名额度。</p>' +
     presets.filter(p => p.kind !== 'mock').map(p => {
       const ps = state.providerSettings[p.id] || {};
       return '<div class="provider-row"><strong>' + esc(p.label) + (p.free ? ' <span class="free-badge">免费</span>' : '') +
         (p.keyUrl ? ' <a href="' + esc(p.keyUrl) + '" target="_blank" rel="noreferrer">免费领 Key ↗</a>' : '') + '</strong>' +
-        '<input data-key="' + p.id + '" type="password" placeholder="' + (p.id === 'ollama' ? '无需 Key' : 'API Key') + '" value="' + esc(keysInfo.keys[p.id] || '') + '">' +
+        (p.noKey || p.id === 'ollama'
+          ? '<input data-key="' + p.id + '" type="text" placeholder="无需 Key" value="" disabled>'
+          : '<input data-key="' + p.id + '" type="password" placeholder="API Key" value="' + esc(keysInfo.keys[p.id] || '') + '">') +
         '<input data-base="' + p.id + '" placeholder="Base URL" value="' + esc(ps.baseUrl || p.baseUrl) + '"></div>' +
-        (p.note ? '<p class="note provider-note">' + esc(p.note) + '</p>' : '');
+        (p.note ? '<p class="note provider-note">' + esc(p.note) + '</p>' : '') +
+        (p.id === 'ollama' ? '<p class="note provider-note"><button id="ollamaCheck" type="button">🔍 检测本地 Ollama</button> <span id="ollamaResult"></span></p>' : '');
     }).join('') +
     '<div class="row"><div class="field"><label>工具调用上限 (次/轮)</label><input id="setMax" type="number" min="1" max="20" value="' + state.maxIterations + '"></div></div>' +
     '<div class="modal-actions"><button id="setExport">导出设置 (无 Key)</button><button id="setImport">导入设置</button>' +
     '<button id="setCancel">取消</button><button id="setOk" class="primary">保存</button></div>');
+  const ocBtn = $('#ollamaCheck');
+  if (ocBtn) ocBtn.onclick = async () => {
+    const out = $('#ollamaResult'); out.textContent = '检测中…';
+    const base = (document.querySelector('[data-base="ollama"]') || {}).value || 'http://localhost:11434';
+    const r = await window.api.checkOllama(base.trim());
+    out.textContent = r.ok
+      ? (r.models.length ? '✅ 已连接，已下载模型：' + r.models.join('、') + '。在顶部选 Ollama 本地、模型填其中一个即可。'
+                         : '✅ Ollama 已运行，但还没下载模型。终端运行：ollama pull qwen2.5:1.5b')
+      : '❌ 未检测到 Ollama（' + r.error + '）。先到 ollama.com 安装并打开，再运行 ollama pull qwen2.5:1.5b，然后重新检测。';
+  };
   $('#setCancel').onclick = closeModal;
   $('#setExport').onclick = async () => {
     const { groups, agents, providerSettings, maxIterations, theme } = state;
@@ -335,6 +350,15 @@ document.addEventListener('keydown', e => {
 (async () => {
   presets = await window.api.presets();
   const saved = await window.api.getState();
-  if (saved && saved.agents && saved.agents.length) state = Object.assign(defaultState(), saved);
+  if (saved && saved.agents && saved.agents.length) {
+    state = Object.assign(defaultState(), saved);
+    if (!state.freeChannelAdded && !state.agents.some(a => a.providerId === 'pollinations')) {
+      const fa = { id: uid(), groupId: state.groups[0].id, name: '免费助手（免Key直接用）', emoji: '🆓',
+        color: COLORS[5], systemPrompt: '你是 LilGree Agent 的免费助手，走免 Key 免费通道，回答简洁准确。免费通道两次请求需间隔约 45 秒、每天约 100 次；长期不限量可装本地 Ollama；更强模型可到设置里免费领 Gemini / Groq / OpenRouter 的 Key。',
+        providerId: 'pollinations', model: 'openai-fast', temperature: 0.7, toolsEnabled: false };
+      state.agents.unshift(fa); state.activeAgentId = fa.id; state.activeConvId = null;
+    }
+    state.freeChannelAdded = true; save();
+  }
   renderAll();
 })();
