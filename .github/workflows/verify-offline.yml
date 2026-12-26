@@ -1,0 +1,54 @@
+name: Test published offline installer
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Native test runner
+        type: choice
+        options:
+          - windows-2022
+          - macos-15
+        required: true
+permissions:
+  contents: read
+jobs:
+  offline-chat:
+    runs-on: ${{ inputs.platform }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Download public release without credentials
+        shell: bash
+        run: |
+          base="https://github.com/$GITHUB_REPOSITORY/releases/download/local-0.3.0"
+          file=LilGree-0.3.0-Windows-x64-Setup.exe
+          if [ "$RUNNER_OS" = macOS ]; then file=LilGree-0.3.0-macOS-arm64.zip; fi
+          curl -fsSL --retry 3 "$base/SHA256SUMS.txt" -o SHA256SUMS.txt
+          curl -fsSL --retry 3 "$base/$file" -o "$file"
+          node -e "const fs=require('fs'), h=require('crypto').createHash('sha256'), f=process.argv[1]; fs.createReadStream(f).on('data',d=>h.update(d)).on('end',()=>require('assert')(fs.readFileSync('SHA256SUMS.txt','utf8').includes(h.digest('hex')+'  '+f)))" "$file"
+      - name: Install EXE and run Chinese chat with the included Windows runtime
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $p = Start-Process .\LilGree-0.3.0-Windows-x64-Setup.exe -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw 'Setup failed' }
+          $app = "$env:LOCALAPPDATA\Programs\LilGree\app"
+          New-Item -Type Directory "$app\test"
+          Copy-Item local\test\offline.test.js "$app\test"
+          Set-Location $app
+          .\runtime\node.exe -e "require('assert')(require('./offline.cjs').available())"
+          if ($LASTEXITCODE -ne 0) { throw 'Missing engine or model' }
+          .\runtime\node.exe --test test\offline.test.js
+      - name: Extract ZIP and run Chinese chat with the included Apple Silicon runtime
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          ditto -xk LilGree-0.3.0-macOS-arm64.zip .
+          mkdir LilGree/test
+          cp local/test/offline.test.js LilGree/test
+          cd LilGree
+          test -x Start.command
+          runtime/bin/node -e "require('assert')(require('./offline.cjs').available())"
+          runtime/bin/node --test test/offline.test.js
