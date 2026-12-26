@@ -1,0 +1,91 @@
+# LilGree Agent 🤖
+
+**你的专属桌面 AI Agent** — 多模型 API、分组管理多 Agent、真实工具调用 harness，Windows / macOS 双平台，任何人都可以免费下载使用。
+
+*Your own desktop AI agent — multi-model APIs, grouped agents, a real tool-calling harness. Free for anyone to download (Windows & macOS). MIT licensed.*
+
+## ⬇️ 下载安装 / Download
+
+到 [Releases](https://github.com/lilgree548-cyber/lilgree--agent/releases) 下载最新版：
+
+- **Windows**：`LilGree-Agent-<版本>-Windows-x64.exe`（NSIS 安装包）
+- **macOS**：`LilGree-Agent-<版本>-macOS-arm64.dmg`（Apple 芯片）或 `-x64.dmg`（Intel）
+
+> ⚠️ 安装包未做代码签名：Windows SmartScreen 提示时选「更多信息 → 仍要运行」；macOS 首次打开请右键图标选「打开」，或在「系统设置 → 隐私与安全性」里允许。
+
+装好直接打开就是**演示模式**，无需任何 Key 就能试（试试问「计算 (12+8)*3」，它会真实调用计算器工具）。
+
+## ✨ 功能
+
+- **多模型 API**：OpenAI、DeepSeek、xAI Grok、Moonshot Kimi、Anthropic Claude、Google Gemini、本地 Ollama，以及任意自定义 OpenAI 兼容端点。流式输出、模型自由切换。
+- **Agent Harness**：完整的 模型 ⇄ 工具 循环（function calling），内置工具：计算器、当前时间、网页抓取、工作区文件列/读/写（**写文件必须经你在界面上批准**）。可设工具调用上限、有停止按钮、显示 token 用量、错误直接呈现。
+- **分组管理（借鉴 Grokbot 的组织方式）**：左侧「分组 → Agent → 对话」三级结构。每个 Agent 独立人设（系统提示词）、头像、颜色、供应商/模型、温度、工具开关。对话可新建/重命名/删除/搜索/导出 Markdown，设置可导入导出（不含 Key）。
+- **UI**：借鉴 Apple 的清爽与 Google Material 的层级感——毛玻璃侧边栏、圆角卡片、明暗主题、Markdown + 代码块一键复制、快捷键（Ctrl/⌘+K 搜索、Ctrl/⌘+N 新对话）。
+- **本地优先**：对话与设置只存本机；API Key 用系统钥匙串加密（Electron `safeStorage`），永不上传、永不进仓库。
+
+## 🔑 配置真实模型
+
+打开左下角「⚙️ 设置 / API Keys」，填入任意一家的 Key 保存，再在顶部切换供应商和模型即可：
+
+| 供应商 | 申请地址 | 默认 Base URL |
+|---|---|---|
+| OpenAI | platform.openai.com | `https://api.openai.com/v1` |
+| DeepSeek | platform.deepseek.com | `https://api.deepseek.com/v1` |
+| xAI Grok | console.x.ai | `https://api.x.ai/v1` |
+| Moonshot Kimi | platform.moonshot.cn | `https://api.moonshot.cn/v1` |
+| Anthropic Claude | console.anthropic.com | `https://api.anthropic.com` |
+| Google Gemini | aistudio.google.com | `https://generativelanguage.googleapis.com/v1beta` |
+| Ollama（本地免费） | ollama.com | `http://localhost:11434` |
+
+## 🏗️ 架构
+
+```mermaid
+flowchart LR
+  UI[Renderer UI<br/>分组/Agent/对话] -- IPC --> Main[Electron 主进程]
+  Main --> Harness[Agent Harness<br/>工具循环 · 上限 · 停止]
+  Harness --> P1[OpenAI 兼容<br/>OpenAI/DeepSeek/Grok/Kimi/自定义]
+  Harness --> P2[Anthropic Claude]
+  Harness --> P3[Google Gemini]
+  Harness --> P4[Ollama 本地]
+  Harness --> P5[演示 Mock]
+  Harness --> Tools[工具: 计算器/时间/网页/文件<br/>写文件需用户批准]
+  Main --> Store[(本地 data.json<br/>Key 钥匙串加密)]
+```
+
+选 Electron 的原因：一套代码 + GitHub Actions 即可同时产出 Windows NSIS 与 macOS DMG 安装包，跨平台一致性最好；代价是包体积较大（约 80–100 MB）。
+
+## 🛠️ 本地开发
+
+```bash
+npm ci
+npm test          # harness / 工具 / 供应商单元测试
+npm run check     # 语法检查
+npm start         # 启动桌面应用
+npm run dist:win  # 打 Windows 安装包（需在 Windows 上）
+npm run dist:mac  # 打 macOS 安装包（需在 macOS 上）
+```
+
+推送 `v*` 标签会触发 GitHub Actions 在 Windows + macOS 上自动构建并把安装包挂到 Release。
+
+## 🔒 安全说明
+
+- API Key 仅存本机并经系统钥匙串加密；无钥匙串的环境会明确提示降级存储。
+- 文件工具被限制在应用工作区目录内，路径穿越会被拒绝；写入前必须经用户批准。
+- 渲染进程开启 contextIsolation + sandbox，无 Node 权限。
+- 请勿把自己的 Key 分享给任何人；本项目不会收集任何数据。
+
+## 🙏 调研与致谢 / Research credits
+
+设计思路参考了这些优秀开源项目（**未复制其代码或素材**，本仓库为原创实现，MIT 发布）：
+
+- [Cherry Studio](https://github.com/CherryHQ/cherry-studio)（AGPL-3.0）— 多模型桌面客户端的组织方式
+- [LobeHub / LobeChat](https://github.com/lobehub/lobehub)（社区许可）— Agent 工作区与分组管理
+- [Open WebUI](https://github.com/open-webui/open-webui)（品牌条款许可）— 本地优先的聊天体验
+- [AnythingLLM](https://github.com/Mintplex-Labs/anything-llm)（MIT）、[Jan](https://github.com/janhq/jan)（Apache-2.0）、[LibreChat](https://github.com/LibreChat-AI/LibreChat)（MIT）— 本地/自托管与多供应商模式
+- Apple Human Interface Guidelines 与 Google Material Design — 视觉层级、毛玻璃、圆角与阴影的审美参考（未使用其 Logo 或素材）
+
+详见 [docs/RESEARCH.md](docs/RESEARCH.md)。
+
+## 📄 License
+
+[MIT](LICENSE) © 2026 gree

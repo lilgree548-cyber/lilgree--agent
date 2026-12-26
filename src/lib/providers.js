@@ -1,0 +1,193 @@
+'use strict';
+/** Multi-provider adapters. All return {content, toolCalls, usage} and stream via onToken. */
+
+const PRESETS = [
+  { id: 'demo', label: '演示模式 (无需 Key)', kind: 'mock', baseUrl: '', models: ['gree-demo-1'] },
+  { id: 'openai', label: 'OpenAI', kind: 'openai', baseUrl: 'https://api.openai.com/v1', models: ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini'] },
+  { id: 'deepseek', label: 'DeepSeek', kind: 'openai', baseUrl: 'https://api.deepseek.com/v1', models: ['deepseek-chat', 'deepseek-reasoner'] },
+  { id: 'xai', label: 'xAI Grok', kind: 'openai', baseUrl: 'https://api.x.ai/v1', models: ['grok-4', 'grok-3-mini'] },
+  { id: 'moonshot', label: 'Moonshot Kimi', kind: 'openai', baseUrl: 'https://api.moonshot.cn/v1', models: ['kimi-k2-0711-preview', 'moonshot-v1-8k'] },
+  { id: 'anthropic', label: 'Anthropic Claude', kind: 'anthropic', baseUrl: 'https://api.anthropic.com', models: ['claude-sonnet-4-5', 'claude-haiku-4-5'] },
+  { id: 'gemini', label: 'Google Gemini', kind: 'gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta', models: ['gemini-2.5-flash', 'gemini-2.5-pro'] },
+  { id: 'ollama', label: 'Ollama (本地)', kind: 'ollama', baseUrl: 'http://localhost:11434', models: ['llama3.1', 'qwen2.5'] },
+  { id: 'custom', label: '自定义 OpenAI 兼容', kind: 'openai', baseUrl: '', models: [] },
+];
+
+async function readLines(res, onLine) {
+  const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = '';
+  for (;;) { const { done, value } = await reader.read(); if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let idx; while ((idx = buf.indexOf('\n')) >= 0) { onLine(buf.slice(0, idx).trim()); buf = buf.slice(idx + 1); } }
+  if (buf.trim()) onLine(buf.trim());
+}
+async function ensureOk(res) { if (!res.ok) throw new Error('HTTP ' + res.status + ': ' + (await res.text()).slice(0, 400)); }
+
+/* ---------- OpenAI-compatible (OpenAI / DeepSeek / Grok / Kimi / custom) ---------- */
+function toOpenAI(messages) {
+  return messages.map(m => {
+    if (m.role === 'tool') return { role: 'tool', tool_call_id: m.toolCallId, content: m.content };
+    const out = { role: m.role, content: m.content || '' };
+    if (m.toolCalls && m.toolCalls.length) out.tool_calls = m.toolCalls.map(c => ({ id: c.id, type: 'function', function: { name: c.name, arguments: JSON.stringify(c.args || {}) } }));
+    return out;
+  });
+}
+function openAIProvider(cfg) {
+  return { async chat({ messages, tools, temperature, onToken, signal }) {
+    const res = await fetch(cfg.baseUrl.replace(/\/$/, '') + '/chat/completions', {
+      method: 'POST', signal,
+      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + cfg.apiKey },
+      body: JSON.stringify({ model: cfg.model, messages: toOpenAI(messages), temperature, stream: true,
+        stream_options: { include_usage: true },
+        tools: tools.length ? tools.map(t => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.parameters } })) : undefined }),
+    });
+    await ensureOk(res);
+    let content = '', usage = null; const calls = new Map();
+    await readLines(res, line => {
+      if (!line.startsWith('data:')) return;
+      const data = line.slice(5).trim(); if (data === '[DONE]') return;
+      let j; try { j = JSON.parse(data); } catch { return; }
+      if (j.usage) usage = j.usage;
+      const d = j.choices && j.choices[0] && j.choices[0].delta; if (!d) return;
+      if (d.content) { content += d.content; if (onToken) onToken(d.content); }
+      for (const tc of d.tool_calls || []) {
+        const cur = calls.get(tc.index) || { id: tc.id || ('call_' + tc.index), name: '', argsText: '' };
+        if (tc.id) cur.id = tc.id;
+        if (tc.function && tc.function.name) cur.name += tc.function.name;
+        if (tc.function && tc.function.arguments) cur.argsText += tc.function.arguments;
+        calls.set(tc.index, cur);
+      }
+    });
+    return { content, usage, toolCalls: [...calls.values()].map(c => ({ id: c.id, name: c.name, args: safeJson(c.argsText) })) };
+  } };
+}
+function safeJson(s) { try { return JSON.parse(s || '{}'); } catch { return {}; } }
+
+/* ---------- Anthropic Claude ---------- */
+function anthropicProvider(cfg) {
+  return { async chat({ messages, tools, temperature, onToken, signal }) {
+    const system = messages.filter(m => m.role === 'system').map(m => m.content).join('\n');
+    const msgs = [];
+    for (const m of messages) {
+      if (m.role === 'system') continue;
+      if (m.role === 'tool') { msgs.push({ role: 'user', content: [{ type: 'tool_result', tool_use_id: m.toolCallId, content: m.content }] }); continue; }
+      const blocks = [];
+      if (m.content) blocks.push({ type: 'text', text: m.content });
+      for (const c of m.toolCalls || []) blocks.push({ type: 'tool_use', id: c.id, name: c.name, input: c.args || {} });
+      msgs.push({ role: m.role, content: blocks.length ? blocks : '' });
+    }
+    const res = await fetch(cfg.baseUrl.replace(/\/$/, '') + '/v1/messages', {
+      method: 'POST', signal,
+      headers: { 'content-type': 'application/json', 'x-api-key': cfg.apiKey, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({ model: cfg.model, system: system || undefined, messages: msgs, temperature, max_tokens: 4096, stream: true,
+        tools: tools.length ? tools.map(t => ({ name: t.name, description: t.description, input_schema: t.parameters })) : undefined }),
+    });
+    await ensureOk(res);
+    let content = '', usage = null; const calls = []; let cur = null;
+    await readLines(res, line => {
+      if (!line.startsWith('data:')) return;
+      let j; try { j = JSON.parse(line.slice(5)); } catch { return; }
+      if (j.type === 'message_start' && j.message && j.message.usage) usage = j.message.usage;
+      if (j.type === 'content_block_start' && j.content_block.type === 'tool_use') cur = { id: j.content_block.id, name: j.content_block.name, argsText: '' };
+      if (j.type === 'content_block_delta') {
+        if (j.delta.type === 'text_delta') { content += j.delta.text; if (onToken) onToken(j.delta.text); }
+        if (j.delta.type === 'input_json_delta' && cur) cur.argsText += j.delta.partial_json;
+      }
+      if (j.type === 'content_block_stop' && cur) { calls.push({ id: cur.id, name: cur.name, args: safeJson(cur.argsText) }); cur = null; }
+      if (j.type === 'message_delta' && j.usage) usage = Object.assign({}, usage, j.usage);
+    });
+    return { content, usage, toolCalls: calls };
+  } };
+}
+
+/* ---------- Google Gemini ---------- */
+function geminiProvider(cfg) {
+  return { async chat({ messages, tools, temperature, onToken, signal }) {
+    const system = messages.filter(m => m.role === 'system').map(m => m.content).join('\n');
+    const contents = [];
+    for (const m of messages) {
+      if (m.role === 'system') continue;
+      if (m.role === 'tool') { contents.push({ role: 'user', parts: [{ functionResponse: { name: m.name, response: { result: m.content } } }] }); continue; }
+      const parts = [];
+      if (m.content) parts.push({ text: m.content });
+      for (const c of m.toolCalls || []) parts.push({ functionCall: { name: c.name, args: c.args || {} } });
+      contents.push({ role: m.role === 'assistant' ? 'model' : 'user', parts });
+    }
+    const url = cfg.baseUrl.replace(/\/$/, '') + '/models/' + encodeURIComponent(cfg.model) + ':streamGenerateContent?alt=sse&key=' + encodeURIComponent(cfg.apiKey);
+    const res = await fetch(url, { method: 'POST', signal, headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ contents, generationConfig: { temperature },
+        systemInstruction: system ? { parts: [{ text: system }] } : undefined,
+        tools: tools.length ? [{ functionDeclarations: tools.map(t => ({ name: t.name, description: t.description, parameters: t.parameters })) }] : undefined }) });
+    await ensureOk(res);
+    let content = '', usage = null; const calls = [];
+    await readLines(res, line => {
+      if (!line.startsWith('data:')) return;
+      let j; try { j = JSON.parse(line.slice(5)); } catch { return; }
+      if (j.usageMetadata) usage = j.usageMetadata;
+      const parts = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts || [];
+      for (const p of parts) {
+        if (p.text) { content += p.text; if (onToken) onToken(p.text); }
+        if (p.functionCall) calls.push({ id: 'gemini_' + calls.length, name: p.functionCall.name, args: p.functionCall.args || {} });
+      }
+    });
+    return { content, usage, toolCalls: calls };
+  } };
+}
+
+/* ---------- Ollama (local) ---------- */
+function ollamaProvider(cfg) {
+  return { async chat({ messages, tools, temperature, onToken, signal }) {
+    const res = await fetch(cfg.baseUrl.replace(/\/$/, '') + '/api/chat', {
+      method: 'POST', signal, headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ model: cfg.model, stream: true, options: { temperature },
+        messages: messages.map(m => ({ role: m.role === 'tool' ? 'tool' : m.role, content: m.content || '' })),
+        tools: tools.length ? tools.map(t => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.parameters } })) : undefined }),
+    });
+    await ensureOk(res);
+    let content = ''; const calls = [];
+    await readLines(res, line => {
+      let j; try { j = JSON.parse(line); } catch { return; }
+      const m = j.message || {};
+      if (m.content) { content += m.content; if (onToken) onToken(m.content); }
+      for (const tc of m.tool_calls || []) calls.push({ id: 'ollama_' + calls.length, name: tc.function.name, args: tc.function.arguments || {} });
+    });
+    return { content, usage: null, toolCalls: calls };
+  } };
+}
+
+/* ---------- Demo mock: works with no key, exercises the tool loop ---------- */
+function mockProvider() {
+  return { async chat({ messages, tools, onToken }) {
+    const last = messages[messages.length - 1];
+    let reply, toolCalls = [];
+    if (last.role === 'tool') {
+      reply = '工具结果是：**' + last.content + '**\n\n这是演示模式的回复。去「设置」填入任意一家 API Key（OpenAI / DeepSeek / Grok / Claude / Gemini / Ollama），就能切换到真实大模型。';
+    } else {
+      const text = last.content || '';
+      const calc = /(\(?[0-9][0-9\s.+\-*/%^()]*[0-9)])/.exec(text);
+      if (tools.some(t => t.name === 'calculator') && calc && /[+\-*/^%]/.test(calc[1])) {
+        toolCalls = [{ id: 'demo_1', name: 'calculator', args: { expression: calc[1].trim() } }];
+        reply = '我来用计算器工具算一下…';
+      } else if (tools.some(t => t.name === 'current_time') && /(时间|几点|日期|time)/i.test(text)) {
+        toolCalls = [{ id: 'demo_1', name: 'current_time', args: {} }];
+        reply = '我来查一下当前时间…';
+      } else {
+        reply = '你好，我是 **LilGree Agent 演示模式** 🤖\n\n- 试试问我「计算 (12+8)*3」或「现在几点」，我会真实调用工具\n- 左侧可以建分组、建多个 Agent（不同人设/模型/温度）\n- 设置里填 API Key 后即可使用 OpenAI、DeepSeek、Grok、Claude、Gemini 或本地 Ollama\n\n你刚才说：' + text;
+      }
+    }
+    if (onToken) for (const ch of reply.match(/.{1,4}/gs) || []) { onToken(ch); await new Promise(r => setTimeout(r, 8)); }
+    return { content: reply, toolCalls, usage: { total_tokens: 42 } };
+  } };
+}
+
+function createProvider(preset, cfg) {
+  const full = Object.assign({}, preset, cfg);
+  if (!full.baseUrl) full.baseUrl = preset.baseUrl;
+  switch (preset.kind) {
+    case 'mock': return mockProvider();
+    case 'anthropic': return anthropicProvider(full);
+    case 'gemini': return geminiProvider(full);
+    case 'ollama': return ollamaProvider(full);
+    default: return openAIProvider(full);
+  }
+}
+module.exports = { PRESETS, createProvider, toOpenAI, safeJson };
