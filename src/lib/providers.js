@@ -2,14 +2,16 @@
 /** Multi-provider adapters. All return {content, toolCalls, usage} and stream via onToken. */
 
 const PRESETS = [
-  { id: 'demo', label: '演示模式 (无需 Key)', kind: 'mock', baseUrl: '', models: ['gree-demo-1'] },
+  { id: 'demo', label: '演示模式 (无需 Key)', kind: 'mock', baseUrl: '', models: ['gree-demo-1'], free: true, note: '离线演示，不联网、不花钱，先试界面和工具调用。' },
+  { id: 'gemini', label: 'Google Gemini 🆓免费', kind: 'gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta', models: ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-pro'], free: true, keyUrl: 'https://aistudio.google.com/apikey', note: '免费档最强：AI Studio 免费领 Key、无需绑卡，Flash 模型有每日免费额度。注意：免费档数据会被 Google 用于改进产品，敏感内容慎用。' },
+  { id: 'groq', label: 'Groq 🆓免费', kind: 'openai', baseUrl: 'https://api.groq.com/openai/v1', models: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'], free: true, keyUrl: 'https://console.groq.com/keys', note: '免费档速度最快：console.groq.com 免费领 Key、无需绑卡；免费额度有每分钟/每日请求上限（以官网为准），超限等一会儿即可。模型 ID 可在顶部模型框改。' },
+  { id: 'openrouter', label: 'OpenRouter 🆓免费模型', kind: 'openai', baseUrl: 'https://openrouter.ai/api/v1', models: ['openrouter/free', 'meta-llama/llama-3.3-70b-instruct:free', 'nvidia/nemotron-3-ultra-550b-a55b:free'], free: true, keyUrl: 'https://openrouter.ai/keys', note: '免费模型最多：openrouter.ai/keys 免费领 Key；只用带 :free 的模型或 openrouter/free 路由才不花钱，免费档约 20 次/分钟、50 次/天。免费名单会轮换，失效时去 openrouter.ai/models 筛 Free 换新 ID 填到模型框。' },
   { id: 'openai', label: 'OpenAI', kind: 'openai', baseUrl: 'https://api.openai.com/v1', models: ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini'] },
   { id: 'deepseek', label: 'DeepSeek', kind: 'openai', baseUrl: 'https://api.deepseek.com/v1', models: ['deepseek-chat', 'deepseek-reasoner'] },
   { id: 'xai', label: 'xAI Grok', kind: 'openai', baseUrl: 'https://api.x.ai/v1', models: ['grok-4', 'grok-3-mini'] },
   { id: 'moonshot', label: 'Moonshot Kimi', kind: 'openai', baseUrl: 'https://api.moonshot.cn/v1', models: ['kimi-k2-0711-preview', 'moonshot-v1-8k'] },
   { id: 'anthropic', label: 'Anthropic Claude', kind: 'anthropic', baseUrl: 'https://api.anthropic.com', models: ['claude-sonnet-4-5', 'claude-haiku-4-5'] },
-  { id: 'gemini', label: 'Google Gemini', kind: 'gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta', models: ['gemini-2.5-flash', 'gemini-2.5-pro'] },
-  { id: 'ollama', label: 'Ollama (本地)', kind: 'ollama', baseUrl: 'http://localhost:11434', models: ['llama3.1', 'qwen2.5'] },
+  { id: 'ollama', label: 'Ollama 本地 🆓免费', kind: 'ollama', baseUrl: 'http://localhost:11434', models: ['llama3.1', 'qwen2.5'], free: true, keyUrl: 'https://ollama.com', note: '完全免费、离线、不限量、数据不出本机；需先装 Ollama 并下载模型（如 ollama pull qwen2.5），速度取决于你的电脑。无需 Key。' },
   { id: 'custom', label: '自定义 OpenAI 兼容', kind: 'openai', baseUrl: '', models: [] },
 ];
 
@@ -160,7 +162,7 @@ function mockProvider() {
     const last = messages[messages.length - 1];
     let reply, toolCalls = [];
     if (last.role === 'tool') {
-      reply = '工具结果是：**' + last.content + '**\n\n这是演示模式的回复。去「设置」填入任意一家 API Key（OpenAI / DeepSeek / Grok / Claude / Gemini / Ollama），就能切换到真实大模型。';
+      reply = '工具结果是：**' + last.content + '**\n\n这是演示模式的回复。去「设置」领一个免费 Key（Gemini / Groq / OpenRouter 均免费、无需绑卡）填进来，或装本地 Ollama，就能切换到真实大模型。';
     } else {
       const text = last.content || '';
       const calc = /(\(?[0-9][0-9\s.+\-*/%^()]*[0-9)])/.exec(text);
@@ -171,7 +173,7 @@ function mockProvider() {
         toolCalls = [{ id: 'demo_1', name: 'current_time', args: {} }];
         reply = '我来查一下当前时间…';
       } else {
-        reply = '你好，我是 **LilGree Agent 演示模式** 🤖\n\n- 试试问我「计算 (12+8)*3」或「现在几点」，我会真实调用工具\n- 左侧可以建分组、建多个 Agent（不同人设/模型/温度）\n- 设置里填 API Key 后即可使用 OpenAI、DeepSeek、Grok、Claude、Gemini 或本地 Ollama\n\n你刚才说：' + text;
+        reply = '你好，我是 **LilGree Agent 演示模式** 🤖\n\n- 试试问我「计算 (12+8)*3」或「现在几点」，我会真实调用工具\n- 左侧可以建分组、建多个 Agent（不同人设/模型/温度）\n- 设置里有 🆓免费 的 Gemini / Groq / OpenRouter（免费领 Key、无需绑卡）和本地 Ollama，也可填付费的 OpenAI、DeepSeek、Grok、Claude\n\n你刚才说：' + text;
       }
     }
     if (onToken) for (const ch of reply.match(/.{1,4}/gs) || []) { onToken(ch); await new Promise(r => setTimeout(r, 8)); }

@@ -36,7 +36,11 @@ function defaultState() {
   const g1 = uid(), g2 = uid(), g3 = uid();
   const mk = (groupId, name, emoji, color, prompt) => ({ id: uid(), groupId, name, emoji, color, systemPrompt: prompt,
     providerId: 'demo', model: 'gree-demo-1', temperature: 0.7, toolsEnabled: true });
+  const freeAgent = mk(g1, '免费助手（先领免费Key）', '🆓', COLORS[5],
+    '你是 LilGree Agent 的免费助手。如果用户还没配置 API Key，提醒他：点左下角设置，按 🆓免费 标记去 Gemini / Groq / OpenRouter 免费领 Key（无需绑卡）粘贴保存即可使用；Gemini 免费档最强、Groq 最快、OpenRouter 免费模型最多、Ollama 本地离线不限量。回答简洁准确，善用工具。');
+  freeAgent.providerId = 'gemini'; freeAgent.model = 'gemini-2.5-flash';
   const agents = [
+    freeAgent,
     mk(g1, '通用助手', '🤖', COLORS[0], '你是 LilGree Agent，一个乐于助人、回答简洁准确的中文 AI 助手。需要计算、查时间、抓网页或读写工作区文件时，主动调用工具。'),
     mk(g1, '代码专家', '💻', COLORS[1], '你是资深软件工程师。给出可运行代码、说明取舍、指出边界情况。默认中文解释，代码注释简洁。'),
     mk(g2, '研究员', '🔬', COLORS[2], '你是严谨的研究助理。先给结论，再给依据；不确定的事明确标注；善用 web_fetch 核查来源。'),
@@ -263,11 +267,14 @@ async function settingsModal() {
   openModal('设置 / API Keys',
     '<p class="note">Key 只保存在本机' + (keysInfo.encrypted ? '（已用系统钥匙串加密）' : '（⚠️ 当前系统无可用钥匙串，Key 以 base64 存于本机，请注意）') +
     '，不会上传、不会进仓库。Agent 工作区：<code>' + esc(ws) + '</code></p>' +
+    '<p class="note">🆓 <strong>免费模型怎么选</strong>：<strong>Gemini</strong> 免费档最强（AI Studio 免费领 Key、无需绑卡；但免费档数据会被用于改进产品，敏感内容慎用）；<strong>Groq</strong> 速度最快；<strong>OpenRouter</strong> 免费模型最多（只用 :free 模型，约 50 次/天，名单会轮换）；<strong>Ollama</strong> 本地离线不限量（需下载模型）。点供应商旁的「免费领 Key」注册后把 Key 粘贴到对应行保存即可。本应用不内置共享 Key（会被滥用封禁），每人用自己的免费 Key。</p>' +
     presets.filter(p => p.kind !== 'mock').map(p => {
       const ps = state.providerSettings[p.id] || {};
-      return '<div class="provider-row"><strong>' + esc(p.label) + '</strong>' +
-        '<input data-key="' + p.id + '" type="password" placeholder="API Key" value="' + esc(keysInfo.keys[p.id] || '') + '">' +
-        '<input data-base="' + p.id + '" placeholder="Base URL" value="' + esc(ps.baseUrl || p.baseUrl) + '"></div>';
+      return '<div class="provider-row"><strong>' + esc(p.label) + (p.free ? ' <span class="free-badge">免费</span>' : '') +
+        (p.keyUrl ? ' <a href="' + esc(p.keyUrl) + '" target="_blank" rel="noreferrer">免费领 Key ↗</a>' : '') + '</strong>' +
+        '<input data-key="' + p.id + '" type="password" placeholder="' + (p.id === 'ollama' ? '无需 Key' : 'API Key') + '" value="' + esc(keysInfo.keys[p.id] || '') + '">' +
+        '<input data-base="' + p.id + '" placeholder="Base URL" value="' + esc(ps.baseUrl || p.baseUrl) + '"></div>' +
+        (p.note ? '<p class="note provider-note">' + esc(p.note) + '</p>' : '');
     }).join('') +
     '<div class="row"><div class="field"><label>工具调用上限 (次/轮)</label><input id="setMax" type="number" min="1" max="20" value="' + state.maxIterations + '"></div></div>' +
     '<div class="modal-actions"><button id="setExport">导出设置 (无 Key)</button><button id="setImport">导入设置</button>' +

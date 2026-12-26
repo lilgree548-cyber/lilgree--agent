@@ -63,6 +63,15 @@ test('toOpenAI converts tool messages', () => {
 
 test('presets cover required providers', () => {
   const ids = PRESETS.map(p => p.id);
-  for (const id of ['demo', 'openai', 'deepseek', 'xai', 'moonshot', 'anthropic', 'gemini', 'ollama', 'custom'])
+  for (const id of ['demo', 'openai', 'deepseek', 'xai', 'moonshot', 'anthropic', 'gemini', 'groq', 'openrouter', 'ollama', 'custom'])
     assert.ok(ids.includes(id), id);
+});
+
+test('free providers are labelled with key links', () => {
+  for (const id of ['gemini', 'groq', 'openrouter', 'ollama']) {
+    const p = PRESETS.find(x => x.id === id);
+    assert.ok(p && p.free && p.keyUrl && p.note, id);
+  }
+  assert.ok(PRESETS.find(p => p.id === 'groq').models.includes('openai/gpt-oss-120b'));
+  assert.ok(PRESETS.find(p => p.id === 'openrouter').models.every(m => m.endsWith(':free') || m === 'openrouter/free'));
 });
