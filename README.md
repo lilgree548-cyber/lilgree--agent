@@ -1,119 +1,63 @@
-# LilGree Agent 🤖
+# LilGree
 
-**你的专属桌面 AI Agent** — 多模型 API、分组管理多 Agent、真实工具调用 harness，Windows / macOS 双平台，任何人都可以免费下载使用。
+按用途管理你的 AI 智能体。桌面版和网页版共享工作台，支持为每个智能体单独设置模型、头像、指令、记忆和工作区。
 
-*Your own desktop AI agent — multi-model APIs, grouped agents, a real tool-calling harness. Free for anyone to download (Windows & macOS). MIT licensed.*
+## 下载 LilGree 0.4.0
 
-## ⬇️ 下载安装 / Download
-
-### 0.3.0 · 内置免费模型的本机网页版
-
-**只需下载下表中的一个完整包。** 每个包约 1.2 GB，已包含 Qwen3-1.7B、llama.cpp 和 Node.js。第一次打开就能在本机聊天，无需联网、注册、填写密钥或另装 Ollama。推理使用你电脑的内存和算力，没有云端配额或到期日。
-
-建议使用 8 GB 或更多内存，预留 3 GB 磁盘空间。首次发送时会加载模型。小模型适合问答、改写和整理，重要事实和工具结果请核对。
-
-| 系统 | 下载 | 怎么打开 |
+| 系统 | 桌面安装包 | 启动方式 |
 | --- | --- | --- |
-| Windows 10 / 11 x64 | [下载安装程序（EXE）](https://github.com/lilgree548-cyber/lilgree--agent/releases/download/local-0.3.0/LilGree-0.3.0-Windows-x64-Setup.exe) | 双击安装，从桌面或开始菜单打开 LilGree |
-| macOS 13.5 及以上 · Apple 芯片 | [下载完整包（ZIP）](https://github.com/lilgree548-cyber/lilgree--agent/releases/download/local-0.3.0/LilGree-0.3.0-macOS-arm64.zip) | 解压，双击 `Start.command` |
+| macOS · Apple 芯片 | [下载 Mac ZIP · 145 MB](https://github.com/lilgree548-cyber/lilgree--agent/releases/download/v0.4.0/LilGree-0.4.0-macOS-arm64.zip) | 解压，将 LilGree.app 拖入「应用程序」并打开 |
+| Windows 10 / 11 · x64 | [下载 Windows EXE · 116 MB](https://github.com/lilgree548-cyber/lilgree--agent/releases/download/v0.4.0/LilGree-0.4.0-Windows-x64-Setup.exe) | 双击安装，从桌面或开始菜单打开 |
 
-启动后在浏览器打开 [本机工作台](http://127.0.0.1:4317)，点任意智能体，输入问题并发送。新用户默认使用「本机免费/Qwen3-1.7B」。已有用户可从输入框下方切换模型。只有想添加其他服务时才需要「模型连接」。
+相较 0.3.0，安装包体积在 Windows 上减少约 90%，Mac 上减少约 88%。这是安装文件大小的变化，实际内存和磁盘用量取决于所选模型。
 
-Windows 安装包未签名，Mac 启动脚本未公证。请核对下载来源和 [校验值](https://github.com/lilgree548-cyber/lilgree--agent/releases/download/local-0.3.0/SHA256SUMS.txt)。
+安装前请关闭旧应用。两个版本均未使用开发者证书签名或公证，系统可能提示安全确认。请从[发行页](https://github.com/lilgree548-cyber/lilgree--agent/releases/tag/v0.4.0)下载并核对 SHA256SUMS.txt。网页版右上角也有下载入口。
 
-本机网页版与 Electron 桌面版各自保存数据。网页版提供独立的智能体记忆和文件工作区，默认仅在进程内使用密钥，可选明文保存。下文的系统钥匙串、计算器和快捷键说明适用于 Electron 桌面版。
+**选择适合你的模型方式**
 
-[本机网页版使用说明与源码](local/) · [版本详情](https://github.com/lilgree548-cyber/lilgree--agent/releases/tag/local-0.3.0) · [全部发行版本](https://github.com/lilgree548-cyber/lilgree--agent/releases)
+- **在线模型**　打开「模型连接」添加 API。支持 OpenAI 兼容接口、Responses、Claude、Gemini，以及 Ollama 和 LM Studio 的本机兼容接口。费用和数据政策由所选服务决定。
+- **本机免费**　在「模型连接」中下载一次 Qwen3-1.7B Q4_K_M 权重（约 1.1 GB）。校验通过后可离线使用，无云端额度限制。模型空闲 2 分钟后休眠。可以选择原 0.3.0 完整包里的 `runtime/offline/model.gguf`，请保留被引用的文件。
+- **离线安装**　[0.3.0 历史完整包](https://github.com/lilgree548-cyber/lilgree--agent/releases/tag/local-0.3.0)含模型，可供无法在应用内联网下载模型的用户提取旧版权重。旧版使用旧界面。
 
-![LilGree 本机网页版](local/docs/home.png)
+![LilGree 智能体工作台](local/docs/home.png)
 
-### Electron 桌面版
+## 使用工作台
 
-桌面版的 Windows 文件名包含 `Windows-x64.exe`，macOS 通用安装包的文件名包含 `macOS-universal.dmg`。可在 [版本列表](https://github.com/lilgree548-cyber/lilgree--agent/releases) 查看已发布的附件。
+- 按用途建立分组，拖动卡片改变分组。点击图钉将智能体置顶到所属分组。鼠标停留一秒即可查看职责、操作和快捷键说明。
+- 在「… → 编辑智能体」上传本地头像。偏好设置支持深浅色、强调色、对话字号和发送快捷键。
+- 在输入框旁点击回形针，支持拖放、多选和粘贴。每次最多 4 个附件，支持 UTF-8 文本、Markdown、CSV、JSON、代码及 JPG、PNG、WebP。文本文件最大 100 KB，图片最大 12 MB。发送前点击附件名可检查识别结果。
+- Qwen3-1.7B 是文本模型。使用图片时，浏览器在本地用 Tesseract 识别中英文，内置模型只处理提取出的文字。对于照片、图表等视觉问题，请选择支持图片的外部模型。图片会在发送前压缩。历史只保存附件名称和回答，后续追问请按需重新附加。
+- 从「插件中心」或对话输入框的插件按钮检索内容。结果须先预览并手动插入，再决定是否发送。应用不会自动代你发送消息或修改外部文件。
 
-仓库中的 Electron 源码也已接入本机模型。下载已内置模型的成品请使用上面的 0.3.0 两个链接。
+| 插件 | 可导入内容 | 访问方式 |
+| --- | --- | --- |
+| GitHub | 仓库名称、简介和链接 | 公开搜索免登录。访问自己的仓库时使用最小权限的访问令牌 |
+| Notion | 页面标题、修改时间和链接 | 使用具有读取权限的集成令牌，将相关页面分享给该集成 |
+| Slack | 消息片段、频道和链接 | 具有 `search:read` 权限的用户令牌 |
+| Google Drive | 文件名、说明和链接 | 具有 `drive.metadata.readonly` 权限的 OAuth 访问令牌 |
 
-## ✨ 功能
+## 账号与隐私
 
-- **多模型 API**：🆓 免 Key 免费通道（下载直接用）+ 本地 Ollama（长期不限量）+ 免费领 Key 的 Google Gemini / Groq / OpenRouter，加上 OpenAI、DeepSeek、xAI Grok、Moonshot Kimi、Anthropic Claude 与任意自定义 OpenAI 兼容端点。流式输出、模型自由切换。
-- **Agent Harness**：完整的 模型 ⇄ 工具 循环（function calling），内置工具：计算器、当前时间、网页抓取、工作区文件列/读/写（**写文件必须经你在界面上批准**）。可设工具调用上限、有停止按钮、显示 token 用量、错误直接呈现。
-- **分组管理（借鉴 Grokbot 的组织方式）**：左侧「分组 → Agent → 对话」三级结构。每个 Agent 独立人设（系统提示词）、头像、颜色、供应商/模型、温度、工具开关。对话可新建/重命名/删除/搜索/导出 Markdown，设置可导入导出（不含 Key）。
-- **UI**：借鉴 Apple 的清爽与 Google Material 的层级感——毛玻璃侧边栏、圆角卡片、明暗主题、Markdown + 代码块一键复制、快捷键（Ctrl/⌘+K 搜索、Ctrl/⌘+N 新对话）。
-- **本地优先**：对话与设置只存本机；API Key 用系统钥匙串加密（Electron `safeStorage`），永不上传、永不进仓库。
+账号仅存在于当前安装或当前预览环境，不跨设备同步。访客工作区保留原有 0.3.0 数据。注册后进入独立的新工作区，退出后返回访客工作区。注册无需邮箱，不提供密码找回。密码经随机盐和 scrypt 处理，登录会话最长 12 小时。插件令牌仅在本次登录会话的内存中使用。
 
-## 🆓 免费模型（下载直接用，不用花钱）
+对话、偏好和文件存储在当前工作区。模型密钥默认不写入磁盘，若选择持久化则以明文保存。请勿上传数据目录。共享机器上的其他人可能读取访客资料和本机文件。服务适合个人使用，请勿把管理端口直接暴露在公网。使用外部模型会向相应供应商发送提问、上下文和选定附件。个人云预览只启用内置模型，避免在云端输入私人密钥或敏感数据。
 
-两种前端共用 [本机推理代码](local/offline.cjs)。默认使用 [Qwen3-1.7B](https://huggingface.co/Qwen/Qwen3-1.7B) 的 [Unsloth Q4_K_M 量化版](https://huggingface.co/unsloth/Qwen3-1.7B-GGUF)，由 [llama.cpp](https://github.com/ggml-org/llama.cpp) 在本机运行。许可证见 [licenses](local/licenses)。使用外部 API 时，对话内容会发送给相应服务。Electron 的网页工具会单独联网。
+## 从源码运行
 
-| 路线 | 怎么用 | 限制 |
-|---|---|---|
-| **内置 Qwen3（默认）** | 进入智能体直接提问 | 离线推理，无每日限额，速度随设备而异 |
-| **Pollinations（可选）** | 在桌面版选择在线免费，模型 `openai-fast` | 匿名限流：同一时间 1 个请求、两次间隔至少约 45 秒、每天最多约 100 次、回复较短；排队时可能等较久；尽力而为服务、**无可用性保障**，哪天停了不奇怪；此通道不启用工具调用 |
-| **Ollama 本地**（长期不限量） | [ollama.com](https://ollama.com) 装 Ollama → 终端 `ollama pull qwen2.5:1.5b` → 应用里选「Ollama 本地」（设置里有「🔍 检测本地 Ollama」按钮） | 完全免费、离线、不限量、数据不出本机；需下载模型，速度/智力取决于你的电脑 |
-| **免费领 Key 升级** | 设置里点「免费领 Key」注册后粘贴保存 | 见下表，模型更强、限流更宽松 |
+需要 Node.js 24、npm、curl 和 tar。推荐使用上方桌面安装包。源码模式首次执行 `npm start` 会准备模型和运行引擎。
 
-| 免费 Key 方案 | 特点 | 领 Key | 额度/注意 |
-|---|---|---|---|
-| **Google Gemini** ⭐推荐 | 免费档最强，`gemini-2.5-flash` | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) | Flash 模型每日免费额度；⚠️ 免费档数据会被 Google 用于改进产品，敏感内容慎用 |
-| **Groq** | 速度最快，`openai/gpt-oss-120b` | [console.groq.com/keys](https://console.groq.com/keys) | 免费档有每分钟/每日请求上限，超限稍等即可 |
-| **OpenRouter** | 免费模型最多，`openrouter/free` 路由 | [openrouter.ai/keys](https://openrouter.ai/keys) | 只用带 `:free` 的模型才不花钱，约 20 次/分钟、50 次/天；免费名单会轮换，失效去 [openrouter.ai/models](https://openrouter.ai/models) 筛 Free 换新模型 ID 填到顶部模型框 |
-
-额度与模型名单以各官网为准、会变动；模型 ID 都能在应用顶部模型框里改。
-
-## 🔑 配置真实模型
-
-打开左下角「⚙️ 设置 / API Keys」，填入任意一家的 Key 保存，再在顶部切换供应商和模型即可：
-
-| 供应商 | 申请地址 | 默认 Base URL |
-|---|---|---|
-| OpenAI | platform.openai.com | `https://api.openai.com/v1` |
-| DeepSeek | platform.deepseek.com | `https://api.deepseek.com/v1` |
-| xAI Grok | console.x.ai | `https://api.x.ai/v1` |
-| Moonshot Kimi | platform.moonshot.cn | `https://api.moonshot.cn/v1` |
-| Anthropic Claude | console.anthropic.com | `https://api.anthropic.com` |
-| Google Gemini 🆓 | aistudio.google.com/apikey | `https://generativelanguage.googleapis.com/v1beta` |
-| Groq 🆓 | console.groq.com/keys | `https://api.groq.com/openai/v1` |
-| OpenRouter 🆓 | openrouter.ai/keys | `https://openrouter.ai/api/v1` |
-| 免费通道（免 Key 🆓） | 无需注册 | `https://text.pollinations.ai` |
-| Ollama（本地 🆓） | ollama.com | `http://localhost:11434` |
-
-## 🏗️ 架构
-
-```mermaid
-flowchart LR
-  UI[Renderer UI<br/>分组/Agent/对话] -- IPC --> Main[Electron 主进程]
-  Main --> Harness[Agent Harness<br/>工具循环 · 上限 · 停止]
-  Harness --> P1[OpenAI 兼容<br/>OpenAI/DeepSeek/Grok/Kimi/Groq/OpenRouter/自定义]
-  Harness --> P2[Anthropic Claude]
-  Harness --> P3[Google Gemini]
-  Harness --> P4[Ollama 本地]
-  Harness --> P6[本机免费 Qwen3 / llama.cpp]
-  Harness --> P5[免费通道 Pollinations 免Key / 演示 Mock]
-  Harness --> Tools[工具: 计算器/时间/网页/文件<br/>写文件需用户批准]
-  Main --> Store[(本地 data.json<br/>Key 钥匙串加密)]
-```
-
-源码 ZIP 和 git clone 只包含代码、模型来源、校验值及许可证。Windows x64、Apple 芯片 Mac 和 Linux x64 从源码首次执行 npm start 时会联网获取并校验模型和引擎。完整安装包可直接离线运行。
-
-## 🛠️ 本地开发
-
-```bash
+```sh
 npm ci
-npm test          # harness / 工具 / 供应商单元测试
-npm run check     # 语法检查
-npm start         # 启动桌面应用
-npm run dist:win  # 打 Windows 安装包（需在 Windows 上）
-npm run dist:mac  # 打 macOS 安装包（需在 macOS 上）
+npm ci --prefix local --ignore-scripts
+npm run check
+npm test
+npm test --prefix local
+npm start
 ```
 
-推送 `v*` 标签会触发 GitHub Actions 在 Windows + macOS 上自动构建并把安装包挂到 Release。
+只启动网页版时，在安装依赖后运行 `npm start --prefix local`，默认使用 http://127.0.0.1:4317 。如只连接自己的 API，可直接运行 `node local/server.js` 跳过模型下载。桌面原型的旧入口保留在 `npm run legacy`，数据与新工作台独立。更多信息见[本机工作台文档](local/)。
 
-## 🔒 安全说明
-
-- API Key 仅存本机并经系统钥匙串加密；无钥匙串的环境会明确提示降级存储。
-- 文件工具被限制在应用工作区目录内，路径穿越会被拒绝；写入前必须经用户批准。
-- 渲染进程开启 contextIsolation + sandbox，无 Node 权限。
-- 请勿把自己的 Key 分享给任何人；本项目不会收集任何数据。
+[0.4.0 构建与启动检查记录](https://github.com/lilgree548-cyber/lilgree--agent/actions/runs/51933851593) · [桌面打包脚本](.github/workflows/main.yml)会在 Windows 和 macOS 上构建并检查启动后的智能体卡片和推理引擎。模型和引擎许可见 [licenses](local/licenses/NOTICE.txt)。图片文字识别使用 [Tesseract.js](https://github.com/naptha/tesseract.js)。
 
 ## 🙏 调研与致谢 / Research credits
 

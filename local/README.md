@@ -2,23 +2,15 @@
 
 一个在本机运行的中文 Agent Harness。可以把不同供应商、代理网关和本地推理服务放在同一张模型列表里，在一段对话中切换使用。底层使用 [Pi AI 与 Pi Agent Core](https://github.com/earendil-works/pi)，应用层负责连接管理、会话、权限、个人指令和工作区。
 
-## 下载安装
+## 当前版本
 
-| 系统 | 下载 | 启动方式 |
-| --- | --- | --- |
-| Windows 10 / 11 x64 | [Windows 安装程序](https://github.com/lilgree548-cyber/lilgree--agent/releases/download/local-0.3.0/LilGree-0.3.0-Windows-x64-Setup.exe) | 双击安装，打开桌面上的 LilGree |
-| macOS 13.5 及以上 · Apple 芯片 | [Mac 完整版](https://github.com/lilgree548-cyber/lilgree--agent/releases/download/local-0.3.0/LilGree-0.3.0-macOS-arm64.zip) | 解压后双击 Start.command |
-| Linux、Intel Mac 或开发者 | [源代码](https://github.com/lilgree548-cyber/lilgree--agent/releases/tag/local-0.3.0) | 安装 Node.js 24，按下文从源码运行 |
+[下载 0.4.0 轻量桌面版](../README.md) 并在「模型连接」中选择在线 API 或安装免费的 Qwen3-1.7B。工作台右上角「下载桌面版」也提供两个平台的链接。对话输入框支持拖入文本和图片，内置文本模型读取中英文 OCR 结果。插件、账号、头像、置顶和隐私说明见[主文档](../README.md)。
 
-两个完整包均包含 Node.js、llama.cpp 和 Qwen3-1.7B 量化模型（约 1.1 GB），推荐 8 GB 内存和 3 GB 可用磁盘空间。Windows 安装包未进行代码签名，Mac 启动脚本未公证，系统可能提示安全确认。请核对下载来源和 [SHA-256 校验值](https://github.com/lilgree548-cyber/lilgree--agent/releases/download/local-0.3.0/SHA256SUMS.txt)。
+![工作台](docs/home.png)
 
-**第一次使用**　启动后浏览器会打开 [本机工作台](http://127.0.0.1:4317)。点击一个智能体直接提问。默认使用「本机免费/Qwen3-1.7B」，无需注册、联网或 API Key。首次请求会加载模型。已有模型偏好会保留，可手动切换。使用期间保留终端窗口，按 Ctrl+C 停止服务。
+## 旧版本升级
 
-每位用户独立在自己的电脑上运行服务。对话和配置在本机保存。使用远程模型时，输入、近期对话、指令、记忆和工具读取到的内容会发送到选定的模型服务商。请勿把本机管理端口开放到互联网。
-
-[查看模型配置界面](docs/provider.png) · [查看对话界面](docs/chat.png)
-
-![首页](docs/home.png)
+以下安装目录和双击脚本说明针对 [0.3.0 完整包](https://github.com/lilgree548-cyber/lilgree--agent/releases/tag/local-0.3.0)。升级前请先关闭旧程序并备份数据。0.4.0 的访客工作区沿用默认位置，若原先自定义了路径请继续指定相同的 LILGREE_HOME。
 
 ## Windows 安装版
 
@@ -58,7 +50,7 @@
 
 ## 内置模型
 
-[Qwen3-1.7B](https://huggingface.co/Qwen/Qwen3-1.7B) 采用 Apache 2.0 许可。内置 Unsloth 的 Q4_K_M 量化版，由 llama.cpp b13718 执行。来源和许可详见 [licenses](licenses/NOTICE.txt)。模型在首次提问时启动，仅监听本机随机端口，使用随机临时凭证，空闲十分钟后休眠。离线推理无云端费用和每日限额，性能受设备限制，复杂推理、事实和工具选择可能出错。不会自动切换到外部服务。
+[Qwen3-1.7B](https://huggingface.co/Qwen/Qwen3-1.7B) 采用 Apache 2.0 许可。内置 Unsloth 的 Q4_K_M 量化版，由 llama.cpp b13718 执行。来源和许可详见 [licenses](licenses/NOTICE.txt)。模型在首次提问时启动，仅监听本机随机端口，使用随机临时凭证，空闲两分钟后休眠。离线推理无云端费用和每日限额，性能受设备限制，复杂推理、事实和工具选择可能出错。不会自动切换到外部服务。
 
 ## 可选配置其他模型
 
@@ -141,9 +133,9 @@ curl http://127.0.0.1:4317/v1/chat/completions \
 - `server.js` 处理本机 API、会话、文件和审批。网页源码在 `web/`，无需前端构建。
 
 
-## 构建 Windows 安装程序
+## 构建旧版本 Windows 安装程序
 
-在 Linux 安装 Node.js 24、npm、NSIS 3.11 或更新版、curl、unzip 与 coreutils，在 `local/` 目录执行 `sh packaging/build-windows.sh`。脚本从 Node.js 官方站点下载并校验 x64 运行环境，按锁文件安装依赖并在 `dist/` 生成安装程序。构建不复制开发者的用户数据。
+使用 local-0.3.0 标签，在 Linux 安装 Node.js 24、npm、NSIS 3.11 或更新版、curl、unzip 与 coreutils，在 `local/` 目录执行 `sh packaging/build-windows.sh`。脚本从 Node.js 官方站点下载并校验 x64 运行环境，按锁文件安装依赖并在 `dist/` 生成安装程序。构建不复制开发者的用户数据。
 
 ## 使用与第三方组件
 
