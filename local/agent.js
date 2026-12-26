@@ -129,6 +129,7 @@ export async function run({
   modelId,
   history = [],
   prompt,
+  images = [],
   profile = {},
   mode = 'chat',
   dir,
@@ -175,7 +176,7 @@ export async function run({
   signal?.throwIfAborted()
   signal?.addEventListener('abort', abort)
   try {
-    await agent.prompt(prompt)
+    await agent.prompt(prompt, images.length ? images : undefined)
   } finally {
     signal?.removeEventListener('abort', abort)
   }

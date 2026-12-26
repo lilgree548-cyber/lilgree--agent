@@ -2,76 +2,63 @@
   "author": "gree",
   "build": {
     "appId": "com.lilgree.agent",
-    "directories": {
-      "buildResources": "build",
-      "output": "dist"
-    },
-    "dmg": {
-      "title": "LilGree Agent ${version}"
-    },
+    "productName": "LilGree",
     "files": [
-      "src/**/*",
-      "local/offline.cjs",
+      "src/desktop.js",
+      "src/bridge.js",
       "package.json"
     ],
     "extraResources": [
-      { "from": "local/runtime/offline", "to": "runtime/offline" },
-      { "from": "local/licenses", "to": "licenses" }
+      {
+        "from": "local/dist/desktop",
+        "to": ".",
+        "filter": [
+          "**/*"
+        ]
+      }
     ],
     "mac": {
-      "artifactName": "LilGree-Agent-${version}-macOS-${arch}.${ext}",
+      "icon": "build/icon.png",
       "category": "public.app-category.productivity",
-      "icon": "build/icon.png",
       "identity": "-",
+      "hardenedRuntime": false,
       "target": [
-        {
-          "target": "dmg",
-          "arch": [
-            "universal"
-          ]
-        }
-      ],
-      "hardenedRuntime": false
+        "dir"
+      ]
     },
-    "nsis": {
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "oneClick": false
-    },
-    "productName": "LilGree Agent",
     "win": {
-      "artifactName": "LilGree-Agent-${version}-Windows-${arch}.${ext}",
       "icon": "build/icon.png",
       "target": [
-        {
-          "arch": [
-            "x64"
-          ],
-          "target": "nsis"
-        }
+        "dir"
       ]
-    }
+    },
+    "electronLanguages": [
+      "en-US",
+      "zh-CN",
+      "zh-TW"
+    ]
   },
   "description": "LilGree Agent — your own multi-model desktop AI agent with groups, tools and a practical harness",
   "devDependencies": {
-    "electron": "^33.2.0",
-    "electron-builder": "^25.1.8"
+    "electron": "42.11.18",
+    "electron-builder": "26.18.0"
   },
   "license": "MIT",
-  "main": "src/main.js",
+  "main": "src/desktop.js",
   "name": "lilgree-agent",
   "scripts": {
-    "check": "node --check src/main.js && node --check src/preload.js && node --check src/renderer/app.js && node --check src/lib/harness.js && node --check src/lib/providers.js && node --check src/lib/tools.js",
-    "dist:mac": "DEBUG=electron-builder electron-builder --mac dmg --universal --publish never",
-    "dist:win": "electron-builder --win nsis --x64 --publish never",
+    "check": "node --check src/desktop.js && node --check src/bridge.js && node --check local/server.js && node --check local/web/studio.js && node --check local/web/app.js",
+    "dist:mac": "electron-builder --mac dir --arm64 --publish never",
+    "dist:win": "electron-builder --win dir --x64 --publish never",
     "icon": "python3 scripts/make-icon.py",
     "prestart": "node local/packaging/prepare.mjs",
-    "predist:mac": "node local/packaging/prepare.mjs darwin-arm64",
-    "predist:win": "node local/packaging/prepare.mjs win32-x64",
+    "predist:mac": "node scripts/stage.mjs darwin-arm64",
+    "predist:win": "node scripts/stage.mjs win32-x64",
     "start": "electron .",
-    "test": "node --test test/harness.test.js"
+    "test": "node --test test/harness.test.js",
+    "legacy": "electron src/main.js"
   },
-  "version": "0.1.0",
+  "version": "0.4.0",
   "repository": {
     "type": "git",
     "url": "https://github.com/lilgree548-cyber/lilgree--agent.git"

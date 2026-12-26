@@ -116,7 +116,7 @@ export function runtime(c, modelId) {
     provider: c.id,
     baseUrl: c.baseUrl,
     reasoning: false,
-    input: ['text'],
+    input: c.builtin ? ['text'] : ['text','image'],
     contextWindow: c.builtin ? 16384 : 32768,
     maxTokens: c.builtin ? 2048 : 4096,
     cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },

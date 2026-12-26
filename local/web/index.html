@@ -6,6 +6,7 @@
     <title>LilGree · 个人智能体</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/studio.css" />
   </head>
   <body class="overview">
     <aside>
@@ -24,10 +25,13 @@
       </div>
       <nav id="history" class="chat-only"></nav>
       <footer>
+        <button id="integrations"><i data-icon="plugins"></i>插件中心</button>
         <button id="channels"><i data-icon="boxes"></i>模型连接<span id="count"></span></button>
         <button id="archive">
           <i data-icon="archive"></i>已归档<span class="end" id="archivedCount"></span>
         </button>
+        <button id="settings"><i data-icon="gear"></i>偏好设置</button>
+        <button id="account"><i data-icon="user"></i><span id="who">登录或注册</span><i data-icon="right"></i></button>
       </footer>
     </aside>
     <div id="shade"></div>
@@ -42,6 +46,7 @@
         </button>
         <button class="chat-only icon" id="fresh" title="新对话"><i data-icon="plus"></i></button>
         <div id="headerActions">
+          <button id="desktop"><i data-icon="download"></i><span>下载桌面版</span></button>
           <button id="groupTop"><i data-icon="folderPlus"></i>新建分组</button>
           <button class="primary" id="createAgent"><i data-icon="plus"></i>新建智能体</button>
         </div>
@@ -70,6 +75,8 @@
       </section>
       <section id="dock">
         <div id="composer">
+          <div id="attachments" hidden></div>
+          <input type="file" multiple hidden id="attachInput" accept="image/png,image/jpeg,image/webp,.txt,.md,.json,.csv,.log,.yaml,.yml,.js,.ts,.py,.html,.css">
           <textarea
             id="question"
             rows="2"
@@ -77,6 +84,8 @@
             maxlength="16000"
           ></textarea>
           <div class="row">
+            <button class="icon" id="attach" title="添加文件或图片"><i data-icon="clip"></i></button>
+            <button class="icon" id="plug" title="从插件导入"><i data-icon="plugins"></i></button>
             <button id="model" title="选择模型">
               <i data-icon="cube"></i><span>连接模型</span><i data-icon="down"></i>
             </button>
@@ -110,6 +119,7 @@
       </div>
     </dialog>
     <div id="toast" role="status" hidden></div>
+    <script src="/ocr.js"></script>
     <script type="module" src="/app.js"></script>
   </body>
 </html>

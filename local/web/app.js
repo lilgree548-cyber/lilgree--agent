@@ -1,3 +1,4 @@
+import { studio, jpeg, help } from '/studio.js'
 import { marked } from '/marked.js'
 import DOMPurify from '/purify.js'
 
@@ -9,6 +10,13 @@ const el = (tag, cls, text) => {
   return node
 }
 const paths = {
+  pin: 'M14 3l7 7-3 1-4 5-1 4-9-9 4-1 5-4z M8 16l-5 5',
+  clip: 'M20 11 11 20a5.7 5.7 0 0 1-8-8L13 2a4 4 0 0 1 6 6L9 18a2.2 2.2 0 0 1-3-3l9-9',
+  download: 'M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4',
+  user: 'M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2 M8 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0',
+  plugins: 'M4 4h6V3a2 2 0 0 1 4 0v1h6v6h1a2 2 0 0 1 0 4h-1v6h-6v-1a2 2 0 0 0-4 0v1H4v-6h1a2 2 0 0 0 0-4H4Z',
+  gear: 'M9 3h6l.5 3 2 .9 2.7-1 2.2 4-2.2 2.1v2l1.6 2.1-2.6 3.7-2.7-1-2 .9-.5 2.3H10l-.5-2.3-2-.9-2.7 1-2.6-3.7L4 14v-2L1.7 10l2.2-4 2.7 1 2-.9Z M8.5 12.5a3.5 3.5 0 1 0 7 0 3.5 3.5 0 0 0-7 0',
+
   search: 'M4 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0 M16 15l5 6',
   grid: 'M3 3h7v7H3Z M14 3h7v7h-7Z M3 14h7v7H3Z M14 14h7v7h-7Z',
   rows: 'M3 5h18M3 12h18M3 19h18',
@@ -81,7 +89,7 @@ const modes = {
 }
 async function api(path, body) {
   const res = await fetch('/api/' + path, {
-    headers: { 'X-LilGree': '1', 'Content-Type': 'application/json' },
+    headers: { ...(state ? {'X-Workspace':state.user?.id || 'guest'} : {}), 'X-LilGree': '1', 'Content-Type': 'application/json' },
     method: body ? 'POST' : 'GET',
     body: body && JSON.stringify({ ...body, agentId: botId }),
   })
@@ -145,19 +153,20 @@ const botFiles = () => state.files[botId] || []
 const sessionsFor = (id) => state.sessions.filter((s) => s.agentId === id)
 function defaultModel(a) {
   const saved =
-    localStorage.getItem('model:' + a.id) || (a.id === 'personal' && localStorage.getItem('model'))
+    localStorage.getItem((state.user?.id || '') + 'model:' + a.id) || (a.id === 'personal' && localStorage.getItem('model'))
   return [a.model, saved].find((ref) => allModels().includes(ref)) || allModels()[0]
 }
 function pick(ref) {
   current = ref
-  if (botId && ref) localStorage.setItem('model:' + botId, ref)
+  if (botId && ref) localStorage.setItem((state.user?.id || '') + 'model:' + botId, ref)
   $('model').querySelector('span').textContent = ref || '连接模型'
   $('model').title = ref || '连接模型'
   $('hint').textContent = state.channels.some(c => c.builtin && ref?.startsWith(c.name + '/'))
-    ? '本机推理 · 无需密钥 · 无每日额度限制'
-    : '对话保存在本机 · Enter 发送，Shift + Enter 换行'
+    ? (state.preview ? '个人云端体验 · 请勿上传敏感资料' : '本机推理 · 无需密钥 · 无每日额度限制')
+    : '对话保存在当前工作区'
 }
 function update(data) {
+  uiExtras.sync(data)
   state = data
   $('count').textContent = state.channels.length || '添加'
   if (botId && (!bot() || bot().archived)) {
@@ -219,6 +228,7 @@ const presets = [
   ['自定义', 'chat', ''],
 ]
 function channels() {
+  if (state.preview || (state.installer?.enabled && !state.installer.installed)) return uiExtras.models(edit)
   if (!state.channels.length) return edit()
   panel(
     '模型连接',
@@ -396,7 +406,7 @@ function menu(type) {
       return channels()
     }
     for (const ref of allModels()) option('menu', ref, '', () => pick(ref), current === ref ? 'selected' : '')
-    option('menu', '＋ 添加连接', '', () => edit(), '')
+    option('menu', state.preview ? '关于云端模型' : '＋ 添加连接', '', () => state.preview || state.installer?.enabled ? channels() : edit(), '')
   } else
     for (const [key, [name, hint]] of Object.entries(modes))
       option('menu', name, hint, () => setMode(key), mode === key ? 'selected' : '')
@@ -447,7 +457,9 @@ function entry(item) {
   const answer = el('div', 'answer')
   const events = el('div')
   const stats = el('div', 'stats')
-  $('messages').append(el('div', 'user', item.prompt), author, events, answer, stats)
+  const question = el('div','user',item.prompt)
+  for (const file of item.attachments || []) question.append(el('small','filetag',file.name))
+  $('messages').append(question, author, events, answer, stats)
   if (item.answer) {
     markdown(answer, item.answer)
     for (const e of item.events) toolEvent(events, e)
@@ -475,6 +487,7 @@ function entry(item) {
   return { answer, events, stats }
 }
 function show(s) {
+  uiExtras.clear()
   session = s
   $('messages').replaceChildren()
   $('title').textContent = s?.title || '新对话'
@@ -514,7 +527,7 @@ function permission(e) {
 }
 function lock(disabled) {
   for (const id of [
-    'model',
+    'model','attach','plug','account','integrations',
     'mode',
     'new',
     'channels',
@@ -549,7 +562,9 @@ async function send(demo = false) {
     feedback('上次的密钥未保存，请重新输入。')
     return
   }
-  const prompt = demo ? '试跑本机时间工具' : $('question').value.trim()
+  if (uiExtras.reading()) return toast('附件处理中，请稍候')
+  const attachments = demo ? [] : uiExtras.files(chosen)
+  const prompt = demo ? '试跑本机时间工具' : $('question').value.trim() || (attachments.length ? '请总结附件中的内容。' : '')
   if (!prompt) return $('question').focus()
   const model = demo ? '离线试跑' : current
   const previous = session?.entries.findLast((x) => !x.demo)
@@ -566,16 +581,16 @@ async function send(demo = false) {
   resize()
   document.body.classList.remove('empty')
   $('title').textContent = session?.title || prompt.slice(0, 30)
-  const ui = entry({ prompt, model })
-  ui.stats.textContent = !demo && chosen?.builtin ? '正在本机加载模型，首次启动可能需要一些时间…' : '正在连接…'
+  const ui = entry({ prompt, model, attachments })
+  ui.stats.textContent = !demo && chosen?.builtin ? '正在准备模型，首次加载可能需要一点时间…' : '正在连接…'
   scroll()
   let done = false
   try {
     const res = await fetch('/api/chat', {
       method: 'POST',
       signal: active.signal,
-      headers: { 'Content-Type': 'application/json', 'X-LilGree': '1' },
-      body: JSON.stringify({ agentId: botId, id: session?.id, model, prompt, mode, demo }),
+      headers: { 'Content-Type': 'application/json', 'X-Workspace':state.user?.id || 'guest', 'X-LilGree': '1' },
+      body: JSON.stringify({ agentId: botId, id: session?.id, model, prompt, mode, demo, attachments }),
     })
     if (!res.ok) throw Error((await res.json()).error)
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
@@ -648,14 +663,15 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault()
     $('new').click()
   }
-  if (botId && e.target === $('question') && e.key === 'Enter' && !e.shiftKey && !mobile.matches) {
+  if (botId && e.target === $('question') && e.key === 'Enter' && !e.shiftKey && (uiExtras.modifier() ? (e.ctrlKey || e.metaKey) : !mobile.matches)) {
     e.preventDefault()
     $('send').click()
   }
 })
 $('hint').textContent = '对话保存在本机 · Enter 发送，Shift + Enter 换行'
 const groups = () => [...state.groups, { id: '', name: '未分组' }]
-const members = (id) => state.agents.filter((a) => a.groupId === id && !a.archived)
+const pinsFirst = (a,b) => Number(!!b.pinned)-Number(!!a.pinned)
+const members = (id) => state.agents.filter((a) => a.groupId === id && !a.archived).sort(pinsFirst)
 const folds = new Set(JSON.parse(localStorage.getItem('folds') || '[]'))
 let listMode = localStorage.getItem('view') === 'list'
 const portraits = [
@@ -704,8 +720,14 @@ const portraits = [
   ],
 ]
 function avatar(index) {
+  if (typeof index === 'string') {
+    const image = el('img','face custom')
+    image.src = index
+    image.alt = ''
+    return image
+  }
   const [bg, ink, top, head] = portraits[index]
-  const item = el('span', 'face')
+  const item = el('span', 'face face'+index)
   item.innerHTML =
     '<svg aria-hidden="true" viewBox="0 0 48 48" fill="' +
     ink +
@@ -737,18 +759,19 @@ function button(image, title, fn, label = '') {
 }
 function openHub(id = '*') {
   if (active) return toast('请先停止当前任务')
+  uiExtras.clear()
   botId = null
   session = null
   current = null
   filter = id
   $('find').value = ''
-  $('location').textContent = '智能体工作台'
+  $('location').textContent = state.preview ? '在线工作台' : '智能体工作台'
   $('crumbs').firstElementChild.outerHTML = icon('brand')
   $('messages').replaceChildren()
   $('question').value = ''
   $('menu').hidden = true
   document.body.classList.add('overview')
-  localStorage.removeItem('openBot')
+  localStorage.removeItem((state.user?.id || '')+'openBot')
   if (mobile.matches) sidebar(true)
   update(state)
   $('hub').scrollTop = 0
@@ -766,7 +789,7 @@ async function loadConversation(id) {
 async function openBot(id) {
   if (active) return toast('请先停止当前任务')
   botId = id
-  localStorage.setItem('openBot', id)
+  localStorage.setItem((state.user?.id || '')+'openBot', id)
   document.body.classList.remove('overview')
   $('menu').hidden = true
   show(null)
@@ -831,6 +854,8 @@ function renderRoster() {
       for (const a of people) {
         const shortcut = el('button', 'shortcut' + (a.id === botId ? ' selected' : ''))
         shortcut.append(avatar(a.avatar), el('span', 'truncate', a.name))
+        if (a.pinned) shortcut.insertAdjacentHTML('beforeend',icon('pin'))
+        shortcut.dataset.tip = a.description || '打开智能体'
         shortcut.onclick = () => openBot(a.id)
         drag(shortcut, a.id)
         section.append(shortcut)
@@ -855,11 +880,13 @@ function renderBoard() {
         a.groupId === g.id &&
         [a.name, a.model, a.description, g.name].join(' ').toLowerCase().includes(search),
     )
+    people.sort(pinsFirst)
     if (!people.length && (archive || search || (!g.id && !group))) continue
     const block = el('section', 'collection')
     const head = el('div', 'sectionTitle')
     head.innerHTML = icon('folder')
     head.append(el('h2', '', g.name), el('span', 'num', people.length))
+    head.append(el('span','divider'))
     if (!archive) {
       head.append(button('plus', '在此分组新建智能体', () => agentPanel(null, g.id)))
       if (g.id) head.append(button('more', '分组设置', () => groupPanel(g)))
@@ -869,9 +896,12 @@ function renderBoard() {
     for (const a of people) {
       const card = el('article', 'card')
       const start = el('button', 'cardOpen')
+      start.dataset.agent = a.id
       start.title = archive ? '恢复 ' + a.name : '与' + a.name + '对话'
       const info = el('div', 'cardInfo')
-      info.append(el('strong', 'truncate', a.name), el('span', 'truncate', a.description || '自定义智能体'))
+      info.append(el('strong','truncate',a.name))
+      start.dataset.tip = a.description || '进入对话'
+      start.setAttribute('aria-label',a.name+'，'+start.dataset.tip)
       const meta = el('div', 'meta')
       meta.innerHTML = icon('cube')
       const model = el('span', 'truncate', defaultModel(a) || '待连接模型')
@@ -883,7 +913,15 @@ function renderBoard() {
         archive ? archivePanel(a) : agentActions(a),
       )
       card.append(start, more)
-      if (!archive) drag(card, a.id)
+      if (!archive) {
+        drag(card, a.id)
+        const pin = button('pin',a.pinned ? '取消置顶' : '在分组内置顶',async()=>{
+          update(await api('pin',{id:a.id,pinned:!a.pinned}))
+        })
+        pin.classList.add('pin')
+        pin.setAttribute('aria-pressed',String(!!a.pinned))
+        card.append(pin)
+      }
       grid.append(card)
     }
     if (!people.length)
@@ -970,11 +1008,13 @@ function agentPanel(a, groupId = '') {
     a?.id ? '编辑智能体' : '新建智能体',
     `
   <div class="portraits" id="portraits"></div>
+  <input type="file" id="faceInput" accept="image/png,image/jpeg,image/webp" hidden>
+  <button id="faceUpload" class="outline">上传本地头像</button>
   <div class="row"><div><label for="agentName">智能体名称</label><input id="agentName" maxlength="32" placeholder="例如：产品经理"></div>
   <div><label for="owner">所属分组</label><select id="owner"></select></div></div>
   <label for="description">职责简介</label><input id="description" maxlength="100" placeholder="用一句话描述它负责的工作">
   <label for="defaultModel">默认模型</label><select id="defaultModel"></select>
-  <small>所有智能体共用连接列表。可在「模型连接」中添加供应商。</small>
+  <small>默认使用所选模型，也可以在聊天时切换。</small>
   <label for="instructions">专属指令</label><textarea id="instructions" rows="3" placeholder="角色、工作流程和输出要求"></textarea>
   <label for="memory">长期记忆</label><textarea id="memory" rows="3" placeholder="仅提供给此智能体的偏好和背景，请勿填入密钥"></textarea>
   <small>指令和记忆将随每次请求发给所选模型。</small>
@@ -987,10 +1027,25 @@ function agentPanel(a, groupId = '') {
     b.title = '头像 ' + (i + 1)
     b.onclick = () => {
       face = i
+      previewFace()
       for (const item of $('portraits').children) item.classList.toggle('chosen', item === b)
     }
     $('portraits').append(b)
   })
+  function previewFace() {
+    $('faceUpload').replaceChildren(avatar(face),document.createTextNode('上传本地头像'))
+  }
+  previewFace()
+  $('faceUpload').onclick=()=>$('faceInput').click()
+  $('faceInput').onchange=async()=>{
+    const file=$('faceInput').files[0]
+    if(!file) return
+    try {
+      face=await jpeg(file,144,true)
+      for(const b of $('portraits').children) b.classList.remove('chosen')
+      previewFace()
+    } catch(e){feedback(e.message)}
+  }
   $('agentName').value = a?.name || ''
   $('description').value = a?.description || ''
   for (const g of groups()) $('owner').add(new Option(g.name, g.id))
@@ -1033,10 +1088,13 @@ for (const id of ['listView', 'grid'])
     localStorage.setItem('view', listMode ? 'list' : 'grid')
     renderBoard()
   })
+const uiExtras = studio({$,el,api,icon,action,panel,toast,option,feedback,update,channels,resize,get:()=>state,bot:()=>botId,openBot})
+help()
 document.body.classList.add('empty')
 try {
   state = await api('state')
-  const previous = localStorage.getItem('openBot')
+  uiExtras.sync(state)
+  const previous = localStorage.getItem((state.user?.id || '')+'openBot')
   if (state.agents.some((a) => a.id === previous && !a.archived)) await openBot(previous)
   else openHub()
 } catch (e) {

@@ -115,7 +115,8 @@ export function configure(db, op, b, busy) {
   } else {
     const existing = b.id ? byId(db.agents, b.id) : null
     if (existing && [...busy.values()].includes(existing.id)) throw Error('该智能体正在执行任务')
-    if (op === 'archive' && existing) existing.archived = b.archived === true
+    if (op === 'pin' && existing) existing.pinned = b.pinned === true
+    else if (op === 'archive' && existing) existing.archived = b.archived === true
     else if (op === 'move' && existing) existing.groupId = group(db, b.groupId)
     else if (op === 'agent') {
       const agent = {
@@ -125,12 +126,14 @@ export function configure(db, op, b, busy) {
         description: field(b.description, 100),
         groupId: group(db, b.groupId),
         avatar: b.avatar,
+        pinned: !!existing?.pinned,
         model: field(b.model, 260),
         prompt: field(b.prompt, 8000),
         memory: field(b.memory, 8000),
       }
       if (agent.prompt.length + agent.memory.length > 8000) throw Error('指令与记忆合计最多 8000 字符')
-      if (!Number.isInteger(agent.avatar) || agent.avatar < 0 || agent.avatar >= 8) throw Error('请选择头像')
+      if (!(typeof b.avatar === 'string' && b.avatar.length <= 60000 && /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/=]+$/.test(b.avatar))
+          && (!Number.isInteger(agent.avatar) || agent.avatar < 0 || agent.avatar >= 8)) throw Error('请选择头像')
       if (db.agents.some((a) => a.name === agent.name && a.id !== agent.id))
         throw Error('名称已被使用，请检查归档列表或换一个名称')
       if (agent.model && !db.channels.some((c) => c.models.some((m) => c.name + '/' + m === agent.model)))

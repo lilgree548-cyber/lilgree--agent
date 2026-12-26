@@ -1,58 +1,91 @@
-name: Release installers
+name: Release LilGree desktop
 on:
-  push:
-    tags: ["v*"]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
+  actions: read
+concurrency: desktop-release
 jobs:
   build:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: windows-latest
-            script: dist:win
-          - os: macos-latest
-            script: dist:mac
+        os: [windows-2022, macos-15]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
-      - run: npm ci
+      - run: npm ci --no-audit --no-fund
+      - run: npm ci --prefix local --ignore-scripts --no-audit --no-fund
+      - run: npm run check
       - run: npm test
-      - uses: actions/setup-python@v5
+      - run: python3 scripts/make-icon.py
+      - uses: actions/download-artifact@v4
+        if: runner.os == 'Windows'
         with:
-          python-version: "3.12"
-      - run: python scripts/make-icon.py
-      - run: npm run ${{ matrix.script }}
+          name: windows-engine
+          run-id: 51898696137
+          github-token: ${{ github.token }}
+          path: engine
+      - name: Build Windows app and test the installed EXE
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:WIN_ENGINE = "$pwd\engine\llama-server.exe"
+          npm run dist:win
+          if ($LASTEXITCODE) { throw 'Windows packaging failed' }
+          if (!(Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) { choco install nsis -y --no-progress }
+          $file = "$pwd\dist\LilGree-0.4.0-Windows-x64-Setup.exe"
+          & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" /V2 "/DSTAGE=$pwd\dist\win-unpacked" "/DOUTPUT=$file" scripts\desktop.nsi
+          if ($LASTEXITCODE) { throw 'NSIS packaging failed' }
+          $p = Start-Process $file -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode) { throw 'Installation failed' }
+          $env:LILGREE_SMOKE="$pwd\status.txt"
+          $p=Start-Process "$env:LOCALAPPDATA\Programs\LilGree\app\LilGree.exe" -PassThru
+          if (!$p.WaitForExit(120000)) { throw 'Launch timeout' }
+          $result=Get-Content $env:LILGREE_SMOKE -Raw
+          Write-Host $result
+          if ($result -ne 'PASS') { throw 'Window test failed' }
+      - name: Build Apple Silicon app and test the extracted ZIP
+        if: runner.os == 'macOS'
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          npm run dist:mac
+          ditto -c -k --keepParent dist/mac-arm64/LilGree.app dist/LilGree-0.4.0-macOS-arm64.zip
+          ditto -xk dist/LilGree-0.4.0-macOS-arm64.zip "$RUNNER_TEMP/test"
+          export LILGREE_SMOKE="$RUNNER_TEMP/status.txt"
+          "$RUNNER_TEMP/test/LilGree.app/Contents/MacOS/LilGree" || { cat "$LILGREE_SMOKE"; exit 1; }
+          grep PASS "$LILGREE_SMOKE"
       - uses: actions/upload-artifact@v4
         with:
-          name: installers-${{ matrix.os }}
-          path: |
-            dist/*.exe
-            dist/*.dmg
+          name: release-${{ matrix.os }}
+          compression-level: 0
           if-no-files-found: error
+          path: |
+            dist/LilGree-*.exe
+            dist/LilGree-*.zip
   release:
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: installers-*
-          path: dist
+          pattern: release-*
           merge-multiple: true
-      - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.1.0' }}
-          name: LilGree Agent ${{ github.ref_type == 'tag' && github.ref_name || 'v0.1.0' }}
-          files: |
-            dist/*.exe
-            dist/*.dmg
-          generate_release_notes: true
+      - name: Publish both desktop installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum *.exe *.zip > SHA256SUMS.txt
+          gh release create v0.4.0 -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "LilGree 0.4.0 · 轻量桌面版" --notes "Windows 10/11 x64 运行 EXE。Apple 芯片 Mac 解压 ZIP 后打开 LilGree.app。请先退出旧版。可连接自有模型 API，也可在模型连接中下载免费 Qwen3 权重（约 1.1 GB）或复用旧版 model.gguf 文件。账号与数据按安装环境保存。无开发者签名或公证，请核对 SHA-256。" \
+            *.exe *.zip SHA256SUMS.txt

@@ -41,7 +41,7 @@ async function checked(name, url, sha) {
   renameSync(part, file)
   return file
 }
-const weights = await checked('Qwen3-1.7B-Q4_K_M.gguf',
+const weights = process.env.LILGREE_LIGHT ? null : await checked('Qwen3-1.7B-Q4_K_M.gguf',
   'https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/d7f544eead698dbd1f15126ef60b45a1e1933222/Qwen3-1.7B-Q4_K_M.gguf',
   'b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897')
 if (win && process.argv[4]) {
@@ -59,5 +59,5 @@ if (win && process.argv[4]) {
   }
 }
 if (!existsSync(join(out, executable))) throw Error('找不到推理引擎')
-try { linkSync(weights, model) } catch { copyFileSync(weights, model) }
+if (weights) { try { linkSync(weights, model) } catch { copyFileSync(weights, model) } }
 console.log('本机模型已就绪', target)

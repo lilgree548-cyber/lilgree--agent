@@ -10,7 +10,9 @@ const model = 'Qwen3-1.7B'
 const folder = join(process.versions.electron && !process.defaultApp ? process.resourcesPath : __dirname,
   'runtime', 'offline')
 const binary = join(folder, process.platform === 'win32' ? 'llama-server.exe' : 'llama-server')
-const available = () => existsSync(binary) && statSync(join(folder, 'model.gguf'), { throwIfNoEntry: false })?.size === 1107409472
+const installer = require('./model-install.cjs')
+const weights = () => existsSync(join(folder, 'model.gguf')) ? join(folder, 'model.gguf') : installer.path()
+const available = () => !!(existsSync(binary) && weights()) && statSync(weights(), { throwIfNoEntry: false })?.size === 1107409472
 
 function freePort() {
   return new Promise((resolve, reject) => {
@@ -36,11 +38,11 @@ async function launch() {
   const key = randomBytes(32).toString('hex')
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) =>
     /^(PATH|HOME|USERPROFILE|LOCALAPPDATA|SYSTEMROOT|WINDIR|TEMP|TMP|TMPDIR|LANG|LC_ALL|APPDATA|PROGRAMDATA)$/i.test(k)))
-  // A relative model path also works with non-ASCII Windows usernames.
+
   const worker = child = spawn(binary, [
-    '--model', 'model.gguf', '--alias', model, '--host', '127.0.0.1', '--port', String(port),
+    '--model', weights(), '--alias', model, '--host', '127.0.0.1', '--port', String(port),
     '--offline', '--no-webui', '--no-slots', '--no-warmup', '--jinja', '--reasoning', 'off',
-    '--ctx-size', '16384', '--parallel', '1', '--sleep-idle-seconds', '600', '--log-disable',
+    '--ctx-size', '16384', '--parallel', '1', '--sleep-idle-seconds', '120', '--log-disable',
   ], { cwd: folder, windowsHide: true, stdio: 'ignore', env: { ...env, LLAMA_API_KEY: key } })
   let failure
   worker.once('error', e => { failure = e.code })
