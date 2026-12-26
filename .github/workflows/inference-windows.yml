@@ -1,0 +1,31 @@
+name: Build Windows offline engine
+on:
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  engine:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ggml-org/llama.cpp
+          ref: 5595b906da7fe0e9b60bdfa70ad657db6ca9e230
+          persist-credentials: false
+      - name: Compile standalone x64 CPU server without a system VC runtime dependency
+        shell: cmd
+        run: |
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF -DGGML_AVX2=OFF -DGGML_AVX=OFF -DGGML_FMA=OFF -DGGML_BMI2=OFF -DGGML_F16C=OFF -DLLAMA_OPENSSL=OFF -DLLAMA_BUILD_UI=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF || exit /b 1
+          cmake --build build --target llama-server --parallel 4 || exit /b 1
+          dumpbin /dependents build\bin\llama-server.exe > deps.txt || exit /b 1
+          type deps.txt
+          findstr /i "MSVCP VCRUNTIME libomp ggml llama.dll" deps.txt && exit /b 1
+          build\bin\llama-server.exe --version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-engine
+          path: build/bin/llama-server.exe
+          if-no-files-found: error
