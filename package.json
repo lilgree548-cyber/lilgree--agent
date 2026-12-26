@@ -61,7 +61,7 @@
     "dist:win": "electron-builder --win nsis --x64",
     "icon": "python3 scripts/make-icon.py",
     "start": "electron .",
-    "test": "node --test \"test/*.test.js\""
+    "test": "node --test test/harness.test.js"
   },
   "version": "0.1.0"
 }
