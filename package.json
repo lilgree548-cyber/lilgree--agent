@@ -17,16 +17,16 @@
       "artifactName": "LilGree-Agent-${version}-macOS-${arch}.${ext}",
       "category": "public.app-category.productivity",
       "icon": "build/icon.png",
-      "identity": null,
+      "identity": "-",
       "target": [
         {
+          "target": "dmg",
           "arch": [
-            "arm64",
-            "x64"
-          ],
-          "target": "dmg"
+            "universal"
+          ]
         }
-      ]
+      ],
+      "hardenedRuntime": false
     },
     "nsis": {
       "allowToChangeInstallationDirectory": true,
@@ -57,7 +57,7 @@
   "name": "lilgree-agent",
   "scripts": {
     "check": "node --check src/main.js && node --check src/preload.js && node --check src/renderer/app.js && node --check src/lib/harness.js && node --check src/lib/providers.js && node --check src/lib/tools.js",
-    "dist:mac": "electron-builder --mac dmg --arm64 --x64 --publish never",
+    "dist:mac": "DEBUG=electron-builder electron-builder --mac dmg --universal --publish never",
     "dist:win": "electron-builder --win nsis --x64 --publish never",
     "icon": "python3 scripts/make-icon.py",
     "start": "electron .",
