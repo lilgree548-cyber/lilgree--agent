@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LilGree · 个人智能体</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body class="overview">
+    <aside>
+      <div class="brand">
+        <i data-icon="brand"></i>LilGree<button id="collapse" class="icon" title="收起侧栏">
+          <i data-icon="sidebar"></i>
+        </button>
+      </div>
+      <button id="home"><i data-icon="grid"></i>全部智能体<span class="end" id="total"></span></button>
+      <div class="side-label">
+        我的分组<button id="addGroup" class="icon end" title="新建分组"><i data-icon="plus"></i></button>
+      </div>
+      <section id="tree"></section>
+      <div class="side-label chat-only">
+        最近对话<button id="new" class="icon end" title="新对话 ⌘ K"><i data-icon="plus"></i></button>
+      </div>
+      <nav id="history" class="chat-only"></nav>
+      <footer>
+        <button id="channels"><i data-icon="boxes"></i>模型连接<span id="count"></span></button>
+        <button id="archive">
+          <i data-icon="archive"></i>已归档<span class="end" id="archivedCount"></span>
+        </button>
+      </footer>
+    </aside>
+    <div id="shade"></div>
+    <main>
+      <header>
+        <button id="expand" class="icon" title="展开侧栏"><i data-icon="sidebar"></i></button>
+        <div id="crumbs"><i data-icon="brand"></i><span id="location">智能体工作台</span></div>
+        <button id="profile" class="chat-only icon" title="编辑智能体"><i data-icon="tune"></i></button>
+        <span class="chat-only" id="title">新对话</span>
+        <button class="chat-only" id="workspace">
+          <i data-icon="folder"></i>工作区<span id="fileCount"></span>
+        </button>
+        <button class="chat-only icon" id="fresh" title="新对话"><i data-icon="plus"></i></button>
+        <div id="headerActions">
+          <button id="groupTop"><i data-icon="folderPlus"></i>新建分组</button>
+          <button class="primary" id="createAgent"><i data-icon="plus"></i>新建智能体</button>
+        </div>
+      </header>
+      <section id="hub">
+        <div id="toolbar">
+          <h1 id="hubTitle">全部智能体</h1>
+          <div id="searchBox">
+            <i data-icon="search"></i
+            ><input type="search" id="find" placeholder="搜索智能体或模型" aria-label="搜索智能体或模型" />
+          </div>
+          <div id="views">
+            <button class="icon" title="卡片视图" id="grid"><i data-icon="grid"></i></button
+            ><button class="icon" title="列表视图" id="listView"><i data-icon="rows"></i></button>
+          </div>
+        </div>
+        <div id="board"></div>
+      </section>
+      <section id="scroll">
+        <div id="welcome">
+          <svg id="ridge" viewBox="0 0 560 132" aria-hidden="true"></svg>
+          <h1 id="greeting"></h1>
+          <p id="intro"></p>
+        </div>
+        <div id="messages"></div>
+      </section>
+      <section id="dock">
+        <div id="composer">
+          <textarea
+            id="question"
+            rows="2"
+            placeholder="输入任务，或描述你的想法…"
+            maxlength="16000"
+          ></textarea>
+          <div class="row">
+            <button id="model" title="选择模型">
+              <i data-icon="cube"></i><span>连接模型</span><i data-icon="down"></i>
+            </button>
+            <button id="mode"><i data-icon="chat"></i><span>聊天</span><i data-icon="down"></i></button>
+            <button class="primary" id="send" title="发送"><i data-icon="arrow"></i></button>
+          </div>
+          <div id="menu" hidden></div>
+        </div>
+        <div id="starters">
+          <button id="demo"><i data-icon="play"></i>离线试跑</button>
+          <button id="summarize"><i data-icon="file"></i>整理文件</button>
+          <button id="plan"><i data-icon="plan"></i>制定计划</button>
+        </div>
+        <div id="hint"></div>
+      </section>
+    </main>
+    <dialog id="panel">
+      <div class="row heading">
+        <h2 id="caption"></h2>
+        <button id="close" class="icon" title="关闭"><i data-icon="x"></i></button>
+      </div>
+      <div id="body"></div>
+      <div id="feedback" role="status"></div>
+    </dialog>
+    <dialog id="permit">
+      <h2>允许新建文件？</h2>
+      <b id="dest"></b>
+      <pre id="preview"></pre>
+      <div class="row actions">
+        <button id="deny">拒绝</button><button id="allow" class="primary">允许写入</button>
+      </div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

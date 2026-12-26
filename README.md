@@ -6,14 +6,26 @@
 
 ## ⬇️ 下载安装 / Download
 
-到 [Releases](https://github.com/lilgree548-cyber/lilgree--agent/releases) 下载最新版：
+### 本机网页版 · 0.2.0
 
-- **Windows**：`LilGree-Agent-<版本>-Windows-x64.exe`（NSIS 安装包）
-- **macOS**：`LilGree-Agent-<版本>-macOS-arm64.dmg`（Apple 芯片）或 `-x64.dmg`（Intel）
+| 系统 | 下载 | 怎么打开 |
+| --- | --- | --- |
+| Windows 10 / 11 x64 | [下载安装程序（EXE）](https://github.com/lilgree548-cyber/lilgree--agent/releases/download/local-0.2.0/LilGree-0.2.0-Windows-x64-Setup.exe) | 双击安装，从桌面或开始菜单打开 LilGree |
+| macOS 13.5 及以上 · Apple 芯片 | [下载完整包（ZIP）](https://github.com/lilgree548-cyber/lilgree--agent/releases/download/local-0.2.0/LilGree-0.2.0-macOS-arm64.zip) | 解压，双击 `Start.command` |
 
-> ⚠️ 安装包未做代码签名：Windows SmartScreen 提示时选「更多信息 → 仍要运行」；macOS 首次打开请右键图标选「打开」，或在「系统设置 → 隐私与安全性」里允许。
+两个包都自带运行环境。启动后在浏览器打开 [本机工作台](http://127.0.0.1:4317)，点击左下角「模型连接」添加自己的 API 或本地模型。未配置模型时可以先试跑时间工具。Windows 安装包未签名，Mac 启动脚本未公证。请核对下载来源和 [校验值](https://github.com/lilgree548-cyber/lilgree--agent/releases/download/local-0.2.0/SHA256SUMS.txt)。
 
-装好直接打开就是**演示模式**，无需任何 Key 就能试（试试问「计算 (12+8)*3」，它会真实调用计算器工具）。
+本机网页版与 Electron 桌面版各自保存数据。网页版提供独立的智能体记忆和文件工作区，默认仅在进程内使用密钥，可选明文保存。下文的系统钥匙串、计算器和快捷键说明适用于 Electron 桌面版。
+
+[本机网页版使用说明与源码](local/) · [版本详情](https://github.com/lilgree548-cyber/lilgree--agent/releases/tag/local-0.2.0) · [全部发行版本](https://github.com/lilgree548-cyber/lilgree--agent/releases)
+
+![LilGree 本机网页版](local/docs/home.png)
+
+### Electron 桌面版
+
+桌面版的 Windows 文件名包含 `Windows-x64.exe`，macOS 通用安装包的文件名包含 `macOS-universal.dmg`。可在 [版本列表](https://github.com/lilgree548-cyber/lilgree--agent/releases) 查看已发布的附件。
+
+打开桌面版即可进入演示模式，无需 Key。试试「计算 (12+8)*3」，它会调用计算器工具。
 
 ## ✨ 功能
 

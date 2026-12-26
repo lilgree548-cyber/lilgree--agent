@@ -1,0 +1,12 @@
+.lilgree/
+node_modules/
+.env*
+*.log
+.lattice/
+
+dist/
+runtime/
+*.zip
+*.exe
+.DS_Store
+__pycache__/
