@@ -57,11 +57,15 @@
   "name": "lilgree-agent",
   "scripts": {
     "check": "node --check src/main.js && node --check src/preload.js && node --check src/renderer/app.js && node --check src/lib/harness.js && node --check src/lib/providers.js && node --check src/lib/tools.js",
-    "dist:mac": "electron-builder --mac dmg --arm64 --x64",
-    "dist:win": "electron-builder --win nsis --x64",
+    "dist:mac": "electron-builder --mac dmg --arm64 --x64 --publish never",
+    "dist:win": "electron-builder --win nsis --x64 --publish never",
     "icon": "python3 scripts/make-icon.py",
     "start": "electron .",
     "test": "node --test test/harness.test.js"
   },
-  "version": "0.1.0"
+  "version": "0.1.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lilgree548-cyber/lilgree--agent.git"
+  }
 }

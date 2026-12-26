@@ -2,7 +2,8 @@
 """Generate LilGree Agent's original geometric icon. Pure stdlib (runs in CI on win/mac)."""
 import math, os, struct, zlib
 
-S = 512
+S = 1024
+K = S / 512  # scale factor vs original 512 design
 top, mid, bot = (10, 132, 255), (94, 92, 230), (191, 90, 242)
 rows = []
 cx = cy = S / 2
@@ -15,23 +16,23 @@ for y in range(S):
         base = tuple(int(mid[i] + (bot[i] - mid[i]) * (t - 0.55) / 0.45) for i in range(3))
     for x in range(S):
         # rounded-square alpha
-        r, m = 110, 20
+        r, m = 110*K, 20*K
         dx = max(m + r - x, x - (S - m - r), 0)
         dy = max(m + r - y, y - (S - m - r), 0)
         a = 0 if (x < m or x >= S - m or y < m or y >= S - m or dx * dx + dy * dy > r * r) else 255
         col = base
         d = math.hypot(x - cx, y - cy)
-        if abs(d - 165) < 7 or abs(d - 128) < 5:      # orbit rings
+        if abs(d - 165*K) < 7*K or abs(d - 128*K) < 5*K:      # orbit rings
             col = (255, 255, 255)
         for ang in (25, 145, 265):                     # satellite dots
-            sx, sy = cx + 165 * math.cos(math.radians(ang)), cy + 165 * math.sin(math.radians(ang))
-            if math.hypot(x - sx, y - sy) < 20:
+            sx, sy = cx + 165*K * math.cos(math.radians(ang)), cy + 165*K * math.sin(math.radians(ang))
+            if math.hypot(x - sx, y - sy) < 20*K:
                 col = (255, 255, 255)
-        if d < 62 and not (x > cx + 18 and abs(y - cy) < 14 and x < cx + 70):  # core disc w/ G notch
+        if d < 62*K and not (x > cx + 18*K and abs(y - cy) < 14*K and x < cx + 70*K):  # core disc w/ G notch
             col = (255, 255, 255)
-        if d < 40:
+        if d < 40*K:
             col = base
-        if cx < x < cx + 66 and abs(y - cy) < 13 and d >= 40:  # G bar
+        if cx < x < cx + 66*K and abs(y - cy) < 13*K and d >= 40*K:  # G bar
             col = (255, 255, 255)
         row += bytes((*col, a))
     rows.append(bytes(row))
