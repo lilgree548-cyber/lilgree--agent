@@ -5,7 +5,7 @@ on:
       runner:
         description: Apple Silicon for launch tests, Intel for cross-packaging if the ARM pool is unavailable
         type: choice
-        options: [macos-26, macos-15-intel]
+        options: [macos-26, macos-15-intel, ubuntu-24.04]
         required: true
       windows_run:
         description: Main desktop run with a tested matching Windows installer
@@ -34,11 +34,28 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: |
           npm run dist:mac
-          ditto -c -k --keepParent dist/mac-arm64/LilGree.app dist/LilGree-0.4.0-macOS-arm64.zip
-          ditto -xk dist/LilGree-0.4.0-macOS-arm64.zip "$RUNNER_TEMP/check"
           bundle="$RUNNER_TEMP/check/LilGree.app"
-          lipo -verify_arch arm64 "$bundle/Contents/MacOS/LilGree"
-          lipo -verify_arch arm64 "$bundle/Contents/Resources/runtime/offline/llama-server"
+          if [ "$RUNNER_OS" = Linux ]; then
+            curl -fsSL --retry 3 'https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F0.29.0/apple-codesign-0.29.0-x86_64-unknown-linux-musl.tar.gz' -o rc.tar.gz
+            echo 'dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002  rc.tar.gz' | sha256sum -c -
+            mkdir signing
+            tar -xzf rc.tar.gz --strip-components=1 -C signing
+            signing/rcodesign sign dist/mac-arm64/LilGree.app
+            (cd dist/mac-arm64 && zip -qry ../LilGree-0.4.0-macOS-arm64.zip LilGree.app)
+            unzip -q dist/LilGree-0.4.0-macOS-arm64.zip -d "$RUNNER_TEMP/check"
+            for file in "$bundle/Contents/MacOS/LilGree" "$bundle/Contents/Resources/runtime/offline/llama-server"; do
+              file "$file" | grep -i 'Mach-O.*arm64'
+              signing/rcodesign print-signature-info "$file" > signature.txt
+              grep 'CodeSignatureFlags(ADHOC)' signature.txt
+            done
+            test -s "$bundle/Contents/_CodeSignature/CodeResources"
+            diff -qr --no-dereference dist/mac-arm64/LilGree.app "$bundle"
+          else
+            ditto -c -k --keepParent dist/mac-arm64/LilGree.app dist/LilGree-0.4.0-macOS-arm64.zip
+            ditto -xk dist/LilGree-0.4.0-macOS-arm64.zip "$RUNNER_TEMP/check"
+            lipo -verify_arch arm64 "$bundle/Contents/MacOS/LilGree"
+            lipo -verify_arch arm64 "$bundle/Contents/Resources/runtime/offline/llama-server"
+          fi
           test -x "$bundle/Contents/Resources/runtime/offline/llama-server"
           test ! -e "$bundle/Contents/Resources/runtime/offline/model.gguf"
           if [[ "$(uname -m)" = arm64 ]]; then
@@ -46,7 +63,7 @@ jobs:
             "$bundle/Contents/MacOS/LilGree" || { cat "$LILGREE_SMOKE"; exit 1; }
             grep PASS "$LILGREE_SMOKE"
           else
-            codesign --verify --deep --verbose "$bundle"
+            if [ "$RUNNER_OS" = macOS ]; then codesign --verify --deep --verbose "$bundle"; fi
             cd "$bundle/Contents/Resources/local"
             export LILGREE_HOME="$RUNNER_TEMP/smoke"
             node --input-type=module -e '
