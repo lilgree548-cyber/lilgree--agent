@@ -1,0 +1,83 @@
+name: Retry Apple Silicon desktop build
+on:
+  workflow_dispatch:
+    inputs:
+      windows_run:
+        description: Main desktop run with a tested matching Windows installer
+        type: string
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  mac:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm ci --prefix local --ignore-scripts --no-audit --no-fund
+      - run: npm run check && npm test && python3 scripts/make-icon.py
+      - name: Build Apple Silicon and verify app after extraction
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          npm run dist:mac
+          ditto -c -k --keepParent dist/mac-arm64/LilGree.app dist/LilGree-0.4.0-macOS-arm64.zip
+          ditto -xk dist/LilGree-0.4.0-macOS-arm64.zip "$RUNNER_TEMP/check"
+          export LILGREE_SMOKE="$RUNNER_TEMP/result.txt"
+          "$RUNNER_TEMP/check/LilGree.app/Contents/MacOS/LilGree" || { cat "$LILGREE_SMOKE"; exit 1; }
+          grep PASS "$LILGREE_SMOKE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-macos
+          compression-level: 0
+          if-no-files-found: error
+          path: dist/LilGree-*.zip
+  combine:
+    needs: mac
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify Windows provenance and identical application source
+        env:
+          RUN: ${{ inputs.windows_run }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$RUN" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" > build.json
+          jq -e '.path == ".github/workflows/main.yml" and .head_branch == "main" and .event == "workflow_dispatch"' build.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs" | jq -e '.jobs[]|select(.name=="build (windows-2022)" and .conclusion=="success")'
+          git diff --exit-code "$(jq -r .head_sha build.json)" HEAD -- src scripts package.json package-lock.json local ':!local/test' ':!local/docs' ':!local/README.md'
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-macos
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-windows-2022
+          path: dist
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.windows_run }}
+      - name: Release verified pair if not already published
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          if gh release view v0.4.0 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then exit 0; fi
+          sha256sum *.exe *.zip > SHA256SUMS.txt
+          gh release create v0.4.0 -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "LilGree 0.4.0 · 轻量桌面版" --notes "Windows 10/11 x64 运行 EXE。Apple 芯片 Mac 解压 ZIP 后打开 LilGree.app。请先退出旧版。可连接自有模型 API，也可在模型连接中下载免费 Qwen3 权重（约 1.1 GB）或复用旧版 model.gguf 文件。账号与数据按安装环境保存。无开发者签名或公证，请核对 SHA-256。" \
+            *.exe *.zip SHA256SUMS.txt
