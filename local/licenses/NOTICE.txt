@@ -1,0 +1,10 @@
+LilGree offline distribution
+Qwen3-1.7B by the Qwen team. Licensed under Apache-2.0 (Qwen-LICENSE).
+https://huggingface.co/Qwen/Qwen3-1.7B
+The bundled model.gguf is the Q4_K_M quantization published by Unsloth,
+renamed without changes. https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/tree/d7f544eead698dbd1f15126ef60b45a1e1933222
+SHA-256 b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897
+
+llama.cpp b13718, MIT (llama.cpp-LICENSE).
+https://github.com/ggml-org/llama.cpp/tree/5595b906da7fe0e9b60bdfa70ad657db6ca9e230
+See packaging/prepare.mjs and .github/workflows/inference-windows.yml in the source repository.

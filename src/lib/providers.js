@@ -1,8 +1,10 @@
 'use strict';
 /** Multi-provider adapters. All return {content, toolCalls, usage} and stream via onToken. */
 
+const offline = require('../../local/offline.cjs');
 const PRESETS = [
-  { id: 'pollinations', label: '免费通道 · 免Key直接用 🆓', kind: 'pollinations', baseUrl: 'https://text.pollinations.ai', models: ['openai-fast'], free: true, noKey: true, noTools: true, note: '下载即用、无需注册和 Key（Pollinations 匿名免费通道）。限流：同一时间 1 个请求、两次间隔至少约 45 秒、每天最多约 100 次、回复较短，排队时可能等较久，且为尽力而为服务、无可用性保障。工具调用在此通道关闭。长期不限量请用本地 Ollama；想要更强模型可免费领 Gemini / Groq / OpenRouter 的 Key。' },
+  { id: 'builtin', label: '本机免费 · Qwen3', kind: 'builtin', baseUrl: '', models: [offline.model], free: true, noKey: true, note: '内置 Qwen3-1.7B，模型推理在本机运行，无需注册或密钥。' },
+  { id: 'pollinations', label: '在线免费 · Pollinations', kind: 'pollinations', baseUrl: 'https://text.pollinations.ai', models: ['openai-fast'], free: true, noKey: true, noTools: true, note: '下载即用、无需注册和 Key（Pollinations 匿名免费通道）。限流：同一时间 1 个请求、两次间隔至少约 45 秒、每天最多约 100 次、回复较短，排队时可能等较久，且为尽力而为服务、无可用性保障。工具调用在此通道关闭。长期不限量请用本地 Ollama；想要更强模型可免费领 Gemini / Groq / OpenRouter 的 Key。' },
   { id: 'demo', label: '演示模式 (无需 Key)', kind: 'mock', baseUrl: '', models: ['gree-demo-1'], free: true, note: '离线演示，不联网、不花钱，先试界面和工具调用。' },
   { id: 'gemini', label: 'Google Gemini 🆓免费', kind: 'gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta', models: ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-pro'], free: true, keyUrl: 'https://aistudio.google.com/apikey', note: '免费档最强：AI Studio 免费领 Key、无需绑卡，Flash 模型有每日免费额度。注意：免费档数据会被 Google 用于改进产品，敏感内容慎用。' },
   { id: 'groq', label: 'Groq 🆓免费', kind: 'openai', baseUrl: 'https://api.groq.com/openai/v1', models: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'], free: true, keyUrl: 'https://console.groq.com/keys', note: '免费档速度最快：console.groq.com 免费领 Key、无需绑卡；免费额度有每分钟/每日请求上限（以官网为准），超限等一会儿即可。模型 ID 可在顶部模型框改。' },
@@ -37,9 +39,10 @@ function toOpenAI(messages) {
 function openAIProvider(cfg) {
   return { async chat({ messages, tools, temperature, onToken, signal }) {
     const res = await fetch(cfg.baseUrl.replace(/\/$/, '') + '/chat/completions', {
-      method: 'POST', signal,
+      method: 'POST', signal, redirect: 'error',
       headers: { 'content-type': 'application/json', authorization: 'Bearer ' + cfg.apiKey },
       body: JSON.stringify({ model: cfg.model, messages: toOpenAI(messages), temperature, stream: true,
+        max_tokens: cfg.kind === 'builtin' ? 2048 : undefined,
         stream_options: { include_usage: true },
         tools: tools.length ? tools.map(t => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.parameters } })) : undefined }),
     });
@@ -273,6 +276,10 @@ function createProvider(preset, cfg, deps = {}) {
   const full = Object.assign({}, preset, cfg);
   if (!full.baseUrl) full.baseUrl = preset.baseUrl;
   switch (preset.kind) {
+    case 'builtin': return { async chat(request) {
+      const { baseUrl, model, key } = await offline.connect(request.signal);
+      return openAIProvider({ kind: 'builtin', baseUrl, model, apiKey: key }).chat(request);
+    } };
     case 'mock': return mockProvider();
     case 'anthropic': return anthropicProvider(full);
     case 'gemini': return geminiProvider(full);

@@ -11,7 +11,12 @@
     },
     "files": [
       "src/**/*",
+      "local/offline.cjs",
       "package.json"
+    ],
+    "extraResources": [
+      { "from": "local/runtime/offline", "to": "runtime/offline" },
+      { "from": "local/licenses", "to": "licenses" }
     ],
     "mac": {
       "artifactName": "LilGree-Agent-${version}-macOS-${arch}.${ext}",
@@ -60,6 +65,9 @@
     "dist:mac": "DEBUG=electron-builder electron-builder --mac dmg --universal --publish never",
     "dist:win": "electron-builder --win nsis --x64 --publish never",
     "icon": "python3 scripts/make-icon.py",
+    "prestart": "node local/packaging/prepare.mjs",
+    "predist:mac": "node local/packaging/prepare.mjs darwin-arm64",
+    "predist:win": "node local/packaging/prepare.mjs win32-x64",
     "start": "electron .",
     "test": "node --test test/harness.test.js"
   },

@@ -1,13 +1,26 @@
 name: Publish LilGree local edition
 on:
   workflow_dispatch:
+    inputs:
+      engine_run:
+        description: Optional successful Windows engine run on main (blank to compile)
+        type: string
+        required: false
 permissions:
   contents: read
 concurrency: local-release
 jobs:
+  engine:
+    if: inputs.engine_run == ''
+    uses: ./.github/workflows/inference-windows.yml
   package:
+    needs: engine
+    if: always() && !cancelled() && (needs.engine.result == 'success' || inputs.engine_run != '')
+    permissions:
+      contents: write
+      actions: read
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: local
@@ -18,10 +31,27 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Check provenance of a reused build
+        if: inputs.engine_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.engine_run }}
+        run: |
+          [[ "$RUN" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" | jq -e '
+            .path == ".github/workflows/inference-windows.yml" and
+            .head_branch == "main" and .event == "workflow_dispatch" and .conclusion == "success"'
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-engine
+          path: engine
+          run-id: ${{ inputs.engine_run || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Test local application
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
-          node --test --test-timeout=30000 test/*.test.js
+          node packaging/prepare.mjs
+          node --test --test-timeout=180000 test/*.test.js
       - name: Install pinned NSIS into the runner temp directory
         working-directory: ${{ runner.temp }}
         run: |
@@ -35,36 +65,22 @@ jobs:
           echo "NSISDIR=$PWD/nsis/usr/share/nsis" >> "$GITHUB_ENV"
       - name: Build and check installers
         run: |
-          sh packaging/build-windows.sh
+          WIN_ENGINE="$GITHUB_WORKSPACE/engine/llama-server.exe" sh packaging/build-windows.sh
           sh packaging/build-mac.sh
           cd dist
-          unzip -tq LilGree-0.2.0-macOS-arm64.zip
-          file LilGree-0.2.0-Windows-x64-Setup.exe | grep 'PE32+'
-          sha256sum LilGree-0.2.0-Windows-x64-Setup.exe LilGree-0.2.0-macOS-arm64.zip > SHA256SUMS.txt
+          unzip -tq LilGree-0.3.0-macOS-arm64.zip
+          file LilGree-0.3.0-Windows-x64-Setup.exe | grep 'PE32+'
+          sha256sum LilGree-0.3.0-Windows-x64-Setup.exe LilGree-0.3.0-macOS-arm64.zip > SHA256SUMS.txt
+          unzip -p LilGree-0.3.0-macOS-arm64.zip LilGree/runtime/offline/model.gguf | sha256sum | grep '^b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897'
+          7z t LilGree-0.3.0-Windows-x64-Setup.exe
+          7z x -so LilGree-0.3.0-Windows-x64-Setup.exe 'app/runtime/offline/model.gguf' | sha256sum | grep '^b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897'
           cp ../packaging/release.md .
-      - uses: actions/upload-artifact@v4
-        with:
-          name: local-installers
-          if-no-files-found: error
-          path: |
-            local/dist/*.exe
-            local/dist/*.zip
-            local/dist/SHA256SUMS.txt
-            local/dist/release.md
-  publish:
-    needs: package
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: local-installers
       - name: Publish verified files
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          cd dist
           sha256sum -c SHA256SUMS.txt
-          gh release create local-0.2.0 -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title 'LilGree 0.2.0 · 本机网页版 | Windows & macOS' --notes-file release.md \
-            LilGree-0.2.0-Windows-x64-Setup.exe LilGree-0.2.0-macOS-arm64.zip SHA256SUMS.txt
+          gh release create local-0.3.0 -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title 'LilGree 0.3.0 · 内置 Qwen3 免费离线版 | Windows & macOS' --notes-file release.md \
+            LilGree-0.3.0-Windows-x64-Setup.exe LilGree-0.3.0-macOS-arm64.zip SHA256SUMS.txt

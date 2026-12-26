@@ -153,6 +153,9 @@ function pick(ref) {
   if (botId && ref) localStorage.setItem('model:' + botId, ref)
   $('model').querySelector('span').textContent = ref || '连接模型'
   $('model').title = ref || '连接模型'
+  $('hint').textContent = state.channels.some(c => c.builtin && ref?.startsWith(c.name + '/'))
+    ? '本机推理 · 无需密钥 · 无每日额度限制'
+    : '对话保存在本机 · Enter 发送，Shift + Enter 换行'
 }
 function update(data) {
   state = data
@@ -222,6 +225,13 @@ function channels() {
     '<p class="note">点击连接编辑配置。同一连接可添加多个模型。</p><div id="list"></div><button class="primary" id="add">添加连接</button>',
   )
   for (const c of state.channels) {
+    if (c.builtin) {
+      option('list', c.name + ' · ' + c.models[0], botId ? '已内置，点击选为当前对话模型。' : '已内置，进入任一智能体即可离线使用。', () => {
+        if (botId) pick(c.name + '/' + c.models[0])
+        $('panel').close()
+      })
+      continue
+    }
     const missing = !c.hasKey && !['localhost', '127.0.0.1', '[::1]'].includes(new URL(c.baseUrl).hostname)
     option(
       'list',
@@ -331,7 +341,7 @@ action('profile', () => agentPanel(bot()))
 function workspace() {
   panel(
     '工作区',
-    `<p class="note">仅支持 100 KB 以内的 UTF-8 文本文件。只读和智能体模式会将模型读取的内容发送给供应商。</p>
+    `<p class="note">仅支持 100 KB 以内的 UTF-8 文本文件。使用远程模型时，工具读取的内容会发送给供应商。</p>
   <button class="primary" id="upload">导入文件</button><input type="file" id="uploadfile" hidden><div id="list"></div>`,
   )
   action('upload', () => $('uploadfile').click())
@@ -531,6 +541,7 @@ async function send(demo = false) {
   if (
     !demo &&
     chosen &&
+    !chosen.builtin &&
     !chosen.hasKey &&
     !['127.0.0.1', 'localhost', '[::1]'].includes(new URL(chosen.baseUrl).hostname)
   ) {
@@ -556,7 +567,7 @@ async function send(demo = false) {
   document.body.classList.remove('empty')
   $('title').textContent = session?.title || prompt.slice(0, 30)
   const ui = entry({ prompt, model })
-  ui.stats.textContent = '正在连接…'
+  ui.stats.textContent = !demo && chosen?.builtin ? '正在本机加载模型，首次启动可能需要一些时间…' : '正在连接…'
   scroll()
   let done = false
   try {

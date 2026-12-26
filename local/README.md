@@ -6,13 +6,13 @@
 
 | 系统 | 下载 | 启动方式 |
 | --- | --- | --- |
-| Windows 10 / 11 x64 | [Windows 安装程序](https://github.com/lilgree548-cyber/lilgree--agent/releases/download/local-0.2.0/LilGree-0.2.0-Windows-x64-Setup.exe) | 双击安装，打开桌面上的 LilGree |
-| macOS 13.5 及以上 · Apple 芯片 | [Mac 完整版](https://github.com/lilgree548-cyber/lilgree--agent/releases/download/local-0.2.0/LilGree-0.2.0-macOS-arm64.zip) | 解压后双击 Start.command |
-| Linux、Intel Mac 或开发者 | [源代码](https://github.com/lilgree548-cyber/lilgree--agent/releases/tag/local-0.2.0) | 安装 Node.js 24，按下文从源码运行 |
+| Windows 10 / 11 x64 | [Windows 安装程序](https://github.com/lilgree548-cyber/lilgree--agent/releases/download/local-0.3.0/LilGree-0.3.0-Windows-x64-Setup.exe) | 双击安装，打开桌面上的 LilGree |
+| macOS 13.5 及以上 · Apple 芯片 | [Mac 完整版](https://github.com/lilgree548-cyber/lilgree--agent/releases/download/local-0.3.0/LilGree-0.3.0-macOS-arm64.zip) | 解压后双击 Start.command |
+| Linux、Intel Mac 或开发者 | [源代码](https://github.com/lilgree548-cyber/lilgree--agent/releases/tag/local-0.3.0) | 安装 Node.js 24，按下文从源码运行 |
 
-两个平台的完整包均包含 Node.js 和运行依赖。Windows 安装包未进行代码签名，Mac 启动脚本未公证，系统可能提示安全确认。请核对下载来源和 [SHA-256 校验值](https://github.com/lilgree548-cyber/lilgree--agent/releases/download/local-0.2.0/SHA256SUMS.txt)。
+两个完整包均包含 Node.js、llama.cpp 和 Qwen3-1.7B 量化模型（约 1.1 GB），推荐 8 GB 内存和 3 GB 可用磁盘空间。Windows 安装包未进行代码签名，Mac 启动脚本未公证，系统可能提示安全确认。请核对下载来源和 [SHA-256 校验值](https://github.com/lilgree548-cyber/lilgree--agent/releases/download/local-0.3.0/SHA256SUMS.txt)。
 
-**第一次使用**　启动后浏览器会打开 [本机工作台](http://127.0.0.1:4317)。在左下角「模型连接」添加自己的 API Key 或本地模型服务。发行包不提供共享密钥、模型权重或推理额度。未配置模型时，可进入任一角色点击「离线试跑」。使用期间保留终端窗口，按 Ctrl+C 停止服务。
+**第一次使用**　启动后浏览器会打开 [本机工作台](http://127.0.0.1:4317)。点击一个智能体直接提问。默认使用「本机免费/Qwen3-1.7B」，无需注册、联网或 API Key。首次请求会加载模型。已有模型偏好会保留，可手动切换。使用期间保留终端窗口，按 Ctrl+C 停止服务。
 
 每位用户独立在自己的电脑上运行服务。对话和配置在本机保存。使用远程模型时，输入、近期对话、指令、记忆和工具读取到的内容会发送到选定的模型服务商。请勿把本机管理端口开放到互联网。
 
@@ -45,7 +45,7 @@
 ## 从源码启动
 
 1. 本机网页版源码位于仓库的 `local/` 目录。安装 [Node.js](https://nodejs.org/) 24 LTS（含 npm），解压整个目录。
-2. Windows 双击 `Start.cmd`。macOS 在 local 目录运行 `sh Start.command`，Linux 同样适用。首次运行需联网下载依赖。也可在 local 目录手动执行以下命令。
+2. Windows 双击 `Start.cmd`。macOS 在 local 目录运行 `sh Start.command`，Linux 同样适用。源码首次运行需联网下载依赖。Windows x64、macOS arm64 与 Linux x64 会自动下载并校验引擎和模型，需有 curl 和 tar。Windows 源码模式使用上游引擎，可能需要 VC++ 运行库。其他平台请自行连接 API。仅使用自配服务时可跳过模型下载，安装依赖后直接运行 node server.js。也可在 local 目录手动执行以下命令。
 
    ```sh
    npm ci --ignore-scripts
@@ -54,9 +54,13 @@
 
 3. 打开 <http://127.0.0.1:4317>。停止服务按 Ctrl+C。端口被占用时，设置环境变量 `PORT` 后运行 `npm start`，以终端实际打印的地址为准。
 
-进入任一智能体后点击「离线试跑」可验证 Agent 调用时间工具并回填结果。这个演示使用固定脚本，不调用真实模型，不会把示例对话带入真实模型。要让模型处理你的任务，请继续配置。
+进入任一智能体后点击「工具演示」可验证 Agent 调用时间工具并回填结果。这个演示使用固定脚本，不调用真实模型，不会把示例对话带入真实模型。使用内置模型时直接输入问题即可。
 
-## 配置自己的模型
+## 内置模型
+
+[Qwen3-1.7B](https://huggingface.co/Qwen/Qwen3-1.7B) 采用 Apache 2.0 许可。内置 Unsloth 的 Q4_K_M 量化版，由 llama.cpp b13718 执行。来源和许可详见 [licenses](licenses/NOTICE.txt)。模型在首次提问时启动，仅监听本机随机端口，使用随机临时凭证，空闲十分钟后休眠。离线推理无云端费用和每日限额，性能受设备限制，复杂推理、事实和工具选择可能出错。不会自动切换到外部服务。
+
+## 可选配置其他模型
 
 1. 在工作台左下角打开「模型连接」，选供应商模板。自建或中转服务可选「自定义」，手动指定协议和 Base URL。请核对域名，密钥仅用于你信任的端点。模型订阅未必包含 API 额度。
 2. 输入 API Key，点「获取模型列表」并从下拉框添加模型。也可以手填模型 ID，用英文逗号分隔。要填供应商控制台中的精确标识。列表仅取接口返回的第一页，可能包含无权限或无法对话的模型。
@@ -111,7 +115,7 @@ curl http://127.0.0.1:4317/v1/chat/completions \
   -d '{"model":"连接名称/模型ID","messages":[{"role":"user","content":"你好"}],"stream":false}'
 ```
 
-提供 OpenAI 风格的文本子集，支持可选首条 system、交替的 user 和 assistant 文本、流式 SSE 及普通 JSON。此入口不加载网页会话、个人指令、记忆和工作区，不接受外部工具。其他生成参数如 temperature、max_tokens 尚未透传，输出上限固定为 4096 tokens。使用该令牌的程序能调用所有已配置模型并产生费用。
+提供 OpenAI 风格的文本子集，支持可选首条 system、交替的 user 和 assistant 文本、流式 SSE 及普通 JSON。此入口不加载网页会话、个人指令、记忆和工作区，不接受外部工具。其他生成参数如 temperature、max_tokens 尚未透传，内置模型的上下文窗口为 16384 tokens，输出上限为 2048 tokens，其他模型的输出上限为 4096 tokens。使用该令牌的程序能调用所有已配置模型并产生费用。
 
 ## 隐私和使用边界
 

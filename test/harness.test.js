@@ -76,8 +76,10 @@ test('free providers are labelled with key links', () => {
   assert.ok(PRESETS.find(p => p.id === 'openrouter').models.every(m => m.endsWith(':free') || m === 'openrouter/free'));
 });
 
-test('pollinations preset is default no-key free channel', () => {
-  const p = PRESETS[0];
+test('offline Qwen is the free default and Pollinations stays optional', () => {
+  assert.equal(PRESETS[0].id, 'builtin');
+  assert.ok(PRESETS[0].noKey && PRESETS[0].free && !PRESETS[0].baseUrl);
+  const p = PRESETS.find(p => p.id === 'pollinations');
   assert.strictEqual(p.id, 'pollinations');
   assert.ok(p.free && p.noKey && p.noTools);
   assert.strictEqual(p.baseUrl, 'https://text.pollinations.ai');

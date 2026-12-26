@@ -22,4 +22,4 @@ if [ ! -d node_modules/@earendil-works/pi-agent-core ]; then
   npm ci --ignore-scripts --no-fund --no-audit
 fi
 export LILGREE_OPEN=1
-exec node server.js
+exec npm start

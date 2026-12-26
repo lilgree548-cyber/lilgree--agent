@@ -1,3 +1,4 @@
+import offline from './offline.cjs'
 import { Agent } from '@earendil-works/pi-agent-core'
 import { obj, str } from '@earendil-works/pi-schema'
 import { constants, lstatSync, openSync, fstatSync, readFileSync, closeSync, readdirSync, writeFileSync } from 'node:fs'
@@ -100,12 +101,12 @@ export const textOf = (msg) =>
         .join('\n')
 
 // Keep complete user/assistant pairs. Old tool payloads and provider-specific reasoning stay out of later requests.
-function context(history) {
+function context(history, limit) {
   let size = 0
   const out = []
   for (const entry of history.slice(-20).reverse()) {
     size += entry.prompt.length + entry.answer.length
-    if (size > 18000) break
+    if (size > limit) break
     out.unshift(
       { role: 'user', content: entry.prompt, timestamp: entry.time },
       {
@@ -135,6 +136,10 @@ export async function run({
   signal,
   emit = () => {},
 }) {
+  if (channel?.builtin) {
+    if (modelId !== offline.model) throw Error('未知内置模型')
+    channel = { ...channel, ...await offline.connect(signal) }
+  }
   const { model, streamFn } = runtime(channel, modelId)
   let turns = 0,
     count = 0,
@@ -144,7 +149,7 @@ export async function run({
     toolExecution: 'sequential',
     initialState: {
       model,
-      messages: context(history),
+      messages: context(history, channel?.builtin ? Math.max(0, 8500 - prompt.length - (profile.memory?.length || 0)) : 18000),
       systemPrompt: [
         profile.prompt || '你是个人助理 LilGree，默认使用简体中文，回答具体、简洁。',
         profile.memory && '用户长期偏好：\n' + profile.memory,

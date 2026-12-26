@@ -100,7 +100,7 @@ export function runtime(c, modelId) {
         fauxAssistantMessage(
           '**离线试跑完成**\n\n时间工具返回了 ' +
             ctx.messages.at(-1).content[0].text +
-            '。\n\n这次使用预设脚本，未连接大模型。点击下方的「连接模型」，即可使用自己的 API 继续对话。',
+            '。\n\n这次使用预设脚本，未连接大模型。直接在输入框提问，即可使用选定的模型。',
         ),
     ])
     return { model: demo.getModel(), streamFn: registry.streamSimple.bind(registry) }
@@ -117,14 +117,14 @@ export function runtime(c, modelId) {
     baseUrl: c.baseUrl,
     reasoning: false,
     input: ['text'],
-    contextWindow: 32768,
-    maxTokens: 4096,
+    contextWindow: c.builtin ? 16384 : 32768,
+    maxTokens: c.builtin ? 2048 : 4096,
     cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
   }
   if (c.protocol === 'chat' && new URL(c.baseUrl).hostname !== 'api.openai.com') {
     model.compat = { supportsStore: false, supportsDeveloperRole: false, maxTokensField: 'max_tokens' }
     if (['127.0.0.1', 'localhost', '[::1]'].includes(new URL(c.baseUrl).hostname))
-      model.compat.supportsUsageInStreaming = false
+      model.compat.supportsUsageInStreaming = !!c.builtin
     if (new URL(c.baseUrl).hostname === 'api.deepseek.com')
       Object.assign(model.compat, {
         requiresReasoningContentOnAssistantMessages: true,
@@ -146,7 +146,8 @@ export function runtime(c, modelId) {
     streamFn: (m, ctx, opts) =>
       registry.streamSimple(m, ctx, {
         ...opts,
-        maxTokens: 4096,
+        ...(c.builtin ? {temperature: 0.2} : {}),
+        maxTokens: c.builtin ? 2048 : 4096,
         maxRetries: 0,
         apiKey: c.key || 'local',
         fetch: (url, init) => fetch(url, { ...init, redirect: 'error' }),

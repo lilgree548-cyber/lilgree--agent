@@ -1,3 +1,4 @@
+import offline from './offline.cjs'
 import { initialize, byId, configure, syncModels } from './roster.js'
 import { execFile } from 'node:child_process'
 import { createServer } from 'node:http'
@@ -27,8 +28,14 @@ const db = existsSync(path)
       sessions: [],
       profile: { prompt: '', memory: '' },
     }
+const builtin = {
+  id: 'builtin', name: '本机免费', protocol: 'chat', models: [offline.model], builtin: true,
+}
+while (db.channels.some(c => c.name === builtin.name)) builtin.name += '版'
+if (offline.available()) db.channels.unshift(builtin)
+
 function save() {
-  const channels = db.channels.map((c) => ({ ...c, key: c.persist ? c.key : '' }))
+  const channels = db.channels.filter(c => c !== builtin).map((c) => ({ ...c, key: c.persist ? c.key : '' }))
   const tmp = path + '.' + randomUUID()
   writeFileSync(tmp, JSON.stringify({ ...db, channels }), { flag: 'wx', mode: 0o600 })
   renameSync(tmp, path)
@@ -232,6 +239,8 @@ const server = createServer(async (req, res) => {
       end(b.ok === true)
       return json({})
     }
+    if (b.id === builtin.id && ['/api/drop', '/api/save', '/api/discover', '/api/test'].includes(url))
+      throw Error('内置模型不可修改')
     const scoped = ['/api/file', '/api/upload', '/api/chat', '/api/session', '/api/delete', '/api/rename']
     const bot = scoped.includes(url) ? byId(db.agents, b.agentId) : null
     if (bot?.archived) throw Error('智能体已归档，请先恢复')
@@ -283,7 +292,7 @@ const server = createServer(async (req, res) => {
     } else if (url === '/api/chat') {
       validatePrompt(b.prompt)
       const demo = b.demo === true
-      const ref = b.model || bot.model
+      const ref = b.model || bot.model || (db.channels.includes(builtin) ? builtin.name + '/' + offline.model : '')
       const selected = demo ? {} : select(ref)
       key = selected.channel?.key
       const session = existing || {
@@ -367,5 +376,9 @@ server.on('error', async (err) => {
   } catch {}
   console.error('端口 ' + port + ' 被占用，请先关闭旧版本或设置 PORT 后重启。')
   process.exitCode = 1
+})
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(sig, () => {
+  offline.stop()
+  process.exit(0)
 })
 server.listen(port, '127.0.0.1', () => openLocal('http://127.0.0.1:' + server.address().port))

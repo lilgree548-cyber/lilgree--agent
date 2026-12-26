@@ -43,6 +43,8 @@ with tempfile.TemporaryDirectory() as data, sync_playwright() as pw:
         p.wait_for_selector('#count:not(:empty)')
         p.locator('.cardOpen').first.click()
         p.click('#model')
+        if p.locator('#menu').is_visible():
+            p.locator('#menu button').last.click()
         p.select_option('#preset', label='自定义')
         p.fill('#url', f'http://127.0.0.1:{mock.server_port}/v1')
         p.fill('#key', 'example-secret')
@@ -62,7 +64,7 @@ with tempfile.TemporaryDirectory() as data, sync_playwright() as pw:
         p.wait_for_selector('.stats button')
         assert open(data + '/files/task.md').read() == 'test creation'
         p.click('#model')
-        p.locator('#menu button').nth(1).click()
+        p.locator('#menu button').filter(has_text='model-y').click()
         p.click('#mode')
         p.locator('#menu button').first.click()
         p.fill('#question', '继续对话')
@@ -75,6 +77,7 @@ with tempfile.TemporaryDirectory() as data, sync_playwright() as pw:
         assert p.request.get(url + '/v1/models').status == 401
         auth = {'Authorization': 'Bearer local-test-token-only'}
         ids = p.request.get(url + '/v1/models', headers=auth).json()['data']
+        ids = [m for m in ids if m['id'].endswith(('/model-x','/model-y'))]
         assert len(ids) == 2
         for stream in [False, True]:
             r = p.request.post(url + '/v1/chat/completions', headers=auth, data={'model': ids[0]['id'], 'messages': [{'role': 'user', 'content': 'hi'}], 'stream': stream})

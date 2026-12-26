@@ -7,19 +7,19 @@ Name "LilGree"
 OutFile "${OUTPUT}"
 InstallDir "$LOCALAPPDATA\Programs\LilGree"
 RequestExecutionLevel user
-SetCompressor /SOLID lzma
+SetCompressor lzma
 SetCompressorDictSize 16
 ShowInstDetails nevershow
 ShowUninstDetails nevershow
-VIProductVersion "0.2.0.0"
+VIProductVersion "0.3.0.0"
 VIAddVersionKey "ProductName" "LilGree"
 VIAddVersionKey "FileDescription" "LilGree Setup (Windows x64)"
-VIAddVersionKey "FileVersion" "0.2.0"
-VIAddVersionKey "ProductVersion" "0.2.0"
+VIAddVersionKey "FileVersion" "0.3.0"
+VIAddVersionKey "ProductVersion" "0.3.0"
 VIAddVersionKey "LegalCopyright" "LilGree contributors"
 !define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\LilGree"
 !define MUI_ABORTWARNING
-!define MUI_WELCOMEPAGE_TEXT "LilGree 将安装到当前用户的电脑账户。运行环境已内置，无需管理员权限。$\r$\n$\r$\n如已启动旧版本，请在安装前先关闭它。对话、文件和设置单独保存在本机。"
+!define MUI_WELCOMEPAGE_TEXT "LilGree 将安装到当前用户的电脑账户。已内置 Qwen3-1.7B 免费本地模型和运行环境，无需管理员权限。$\r$\n$\r$\n如已启动旧版本，请在安装前先关闭它。对话、文件和设置单独保存在本机。"
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_RUN
@@ -46,12 +46,17 @@ Section "LilGree"
   SetShellVarContext current
   StrCpy $INSTDIR "$LOCALAPPDATA\Programs\LilGree"
   SetOutPath "$INSTDIR\app"
-  File /r "${STAGE}\*"
+  File /r /x model.gguf "${STAGE}\*"
+  SetOutPath "$INSTDIR\app\runtime\offline"
+  SetCompress off
+  File "${STAGE}\runtime\offline\model.gguf"
+  SetCompress auto
+  SetOutPath "$INSTDIR\app"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateShortcut "$SMPROGRAMS\LilGree.lnk" "$INSTDIR\app\runtime\node.exe" '"$INSTDIR\app\windows.js"' "$INSTDIR\app\runtime\node.exe"
   CreateShortcut "$DESKTOP\LilGree.lnk" "$INSTDIR\app\runtime\node.exe" '"$INSTDIR\app\windows.js"' "$INSTDIR\app\runtime\node.exe"
   WriteRegStr HKCU "${UNKEY}" "DisplayName" "LilGree"
-  WriteRegStr HKCU "${UNKEY}" "DisplayVersion" "0.2.0"
+  WriteRegStr HKCU "${UNKEY}" "DisplayVersion" "0.3.0"
   WriteRegStr HKCU "${UNKEY}" "DisplayIcon" "$INSTDIR\app\runtime\node.exe"
   WriteRegStr HKCU "${UNKEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${UNKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'

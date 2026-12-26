@@ -6,18 +6,24 @@
 
 ## ⬇️ 下载安装 / Download
 
-### 本机网页版 · 0.2.0
+### 0.3.0 · 内置免费模型的本机网页版
+
+**只需下载下表中的一个完整包。** 每个包约 1.2 GB，已包含 Qwen3-1.7B、llama.cpp 和 Node.js。第一次打开就能在本机聊天，无需联网、注册、填写密钥或另装 Ollama。推理使用你电脑的内存和算力，没有云端配额或到期日。
+
+建议使用 8 GB 或更多内存，预留 3 GB 磁盘空间。首次发送时会加载模型。小模型适合问答、改写和整理，重要事实和工具结果请核对。
 
 | 系统 | 下载 | 怎么打开 |
 | --- | --- | --- |
-| Windows 10 / 11 x64 | [下载安装程序（EXE）](https://github.com/lilgree548-cyber/lilgree--agent/releases/download/local-0.2.0/LilGree-0.2.0-Windows-x64-Setup.exe) | 双击安装，从桌面或开始菜单打开 LilGree |
-| macOS 13.5 及以上 · Apple 芯片 | [下载完整包（ZIP）](https://github.com/lilgree548-cyber/lilgree--agent/releases/download/local-0.2.0/LilGree-0.2.0-macOS-arm64.zip) | 解压，双击 `Start.command` |
+| Windows 10 / 11 x64 | [下载安装程序（EXE）](https://github.com/lilgree548-cyber/lilgree--agent/releases/download/local-0.3.0/LilGree-0.3.0-Windows-x64-Setup.exe) | 双击安装，从桌面或开始菜单打开 LilGree |
+| macOS 13.5 及以上 · Apple 芯片 | [下载完整包（ZIP）](https://github.com/lilgree548-cyber/lilgree--agent/releases/download/local-0.3.0/LilGree-0.3.0-macOS-arm64.zip) | 解压，双击 `Start.command` |
 
-两个包都自带运行环境。启动后在浏览器打开 [本机工作台](http://127.0.0.1:4317)，点击左下角「模型连接」添加自己的 API 或本地模型。未配置模型时可以先试跑时间工具。Windows 安装包未签名，Mac 启动脚本未公证。请核对下载来源和 [校验值](https://github.com/lilgree548-cyber/lilgree--agent/releases/download/local-0.2.0/SHA256SUMS.txt)。
+启动后在浏览器打开 [本机工作台](http://127.0.0.1:4317)，点任意智能体，输入问题并发送。新用户默认使用「本机免费/Qwen3-1.7B」。已有用户可从输入框下方切换模型。只有想添加其他服务时才需要「模型连接」。
+
+Windows 安装包未签名，Mac 启动脚本未公证。请核对下载来源和 [校验值](https://github.com/lilgree548-cyber/lilgree--agent/releases/download/local-0.3.0/SHA256SUMS.txt)。
 
 本机网页版与 Electron 桌面版各自保存数据。网页版提供独立的智能体记忆和文件工作区，默认仅在进程内使用密钥，可选明文保存。下文的系统钥匙串、计算器和快捷键说明适用于 Electron 桌面版。
 
-[本机网页版使用说明与源码](local/) · [版本详情](https://github.com/lilgree548-cyber/lilgree--agent/releases/tag/local-0.2.0) · [全部发行版本](https://github.com/lilgree548-cyber/lilgree--agent/releases)
+[本机网页版使用说明与源码](local/) · [版本详情](https://github.com/lilgree548-cyber/lilgree--agent/releases/tag/local-0.3.0) · [全部发行版本](https://github.com/lilgree548-cyber/lilgree--agent/releases)
 
 ![LilGree 本机网页版](local/docs/home.png)
 
@@ -25,7 +31,7 @@
 
 桌面版的 Windows 文件名包含 `Windows-x64.exe`，macOS 通用安装包的文件名包含 `macOS-universal.dmg`。可在 [版本列表](https://github.com/lilgree548-cyber/lilgree--agent/releases) 查看已发布的附件。
 
-打开桌面版，默认「🆓 免费助手（免Key直接用）」无需注册、无需 Key，下载就能聊真实模型（免费通道有限流，见下）。
+仓库中的 Electron 源码也已接入本机模型。下载已内置模型的成品请使用上面的 0.3.0 两个链接。
 
 ## ✨ 功能
 
@@ -37,13 +43,12 @@
 
 ## 🆓 免费模型（下载直接用，不用花钱）
 
-**默认就是免费的**：打开应用，第一个 Agent「🆓 免费助手（免Key直接用）」走 Pollinations 匿名免费通道，**无需注册、无需 Key、不用绑卡**，任何人下载下来就能直接聊。
-
-诚实说明三条免费路线的区别（本应用不内置共享 Key——会被滥用封禁、也违反各家条款）：
+两种前端共用 [本机推理代码](local/offline.cjs)。默认使用 [Qwen3-1.7B](https://huggingface.co/Qwen/Qwen3-1.7B) 的 [Unsloth Q4_K_M 量化版](https://huggingface.co/unsloth/Qwen3-1.7B-GGUF)，由 [llama.cpp](https://github.com/ggml-org/llama.cpp) 在本机运行。许可证见 [licenses](local/licenses)。使用外部 API 时，对话内容会发送给相应服务。Electron 的网页工具会单独联网。
 
 | 路线 | 怎么用 | 限制 |
 |---|---|---|
-| **免费通道（默认）** ⭐ | 下载打开直接聊，模型 `openai-fast` | 匿名限流：同一时间 1 个请求、两次间隔至少约 45 秒、每天最多约 100 次、回复较短；排队时可能等较久；尽力而为服务、**无可用性保障**，哪天停了不奇怪；此通道不启用工具调用 |
+| **内置 Qwen3（默认）** | 进入智能体直接提问 | 离线推理，无每日限额，速度随设备而异 |
+| **Pollinations（可选）** | 在桌面版选择在线免费，模型 `openai-fast` | 匿名限流：同一时间 1 个请求、两次间隔至少约 45 秒、每天最多约 100 次、回复较短；排队时可能等较久；尽力而为服务、**无可用性保障**，哪天停了不奇怪；此通道不启用工具调用 |
 | **Ollama 本地**（长期不限量） | [ollama.com](https://ollama.com) 装 Ollama → 终端 `ollama pull qwen2.5:1.5b` → 应用里选「Ollama 本地」（设置里有「🔍 检测本地 Ollama」按钮） | 完全免费、离线、不限量、数据不出本机；需下载模型，速度/智力取决于你的电脑 |
 | **免费领 Key 升级** | 设置里点「免费领 Key」注册后粘贴保存 | 见下表，模型更强、限流更宽松 |
 
@@ -82,12 +87,13 @@ flowchart LR
   Harness --> P2[Anthropic Claude]
   Harness --> P3[Google Gemini]
   Harness --> P4[Ollama 本地]
+  Harness --> P6[本机免费 Qwen3 / llama.cpp]
   Harness --> P5[免费通道 Pollinations 免Key / 演示 Mock]
   Harness --> Tools[工具: 计算器/时间/网页/文件<br/>写文件需用户批准]
   Main --> Store[(本地 data.json<br/>Key 钥匙串加密)]
 ```
 
-选 Electron 的原因：一套代码 + GitHub Actions 即可同时产出 Windows NSIS 与 macOS DMG 安装包，跨平台一致性最好；代价是包体积较大（约 80–100 MB）。
+源码 ZIP 和 git clone 只包含代码、模型来源、校验值及许可证。Windows x64、Apple 芯片 Mac 和 Linux x64 从源码首次执行 npm start 时会联网获取并校验模型和引擎。完整安装包可直接离线运行。
 
 ## 🛠️ 本地开发
 
