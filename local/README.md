@@ -131,7 +131,7 @@ curl http://127.0.0.1:4317/v1/chat/completions \
 - **聊天成功、工具失败** 切换回聊天模式，检查该模型和中转服务是否同时支持流式输出和工具调用。连接测试只验证文本。
 - **上下文超限** 用新对话并缩短输入。对小上下文模型应分段处理文件。
 - `npm test` 用本机模拟供应商验证四类流式协议、跨模型历史、工具回填、文件审批、凭证复用边界及路径限制。可选的 `python test/browser.py` 需要 Python Playwright 和 Chromium，可通过 `CHROMIUM_PATH` 指定浏览器可执行文件。测试会自动启动独立临时服务，无需真实密钥。
-- 在 Linux、Node.js 24 和 Chromium 上完成模拟测试，未使用真实付费密钥，未在 Windows 或 macOS 原生系统实测。
+- 在 Linux、Node.js 24 和 Chromium 上验证了本机模型对话和模拟 API。0.3.0 的公开成品通过了 GitHub Actions 原生测试。[Windows Server 2022](https://github.com/lilgree548-cyber/lilgree--agent/actions/runs/51899788310) 静默安装 EXE，[macOS 15](https://github.com/lilgree548-cyber/lilgree--agent/actions/runs/51899791144) 解压 ZIP。两者均校验下载文件并使用包内运行环境完成了无需密钥的中文对话。测试未覆盖桌面双击、安全提示和付费 API。
 
 ## 扩展入口
 
