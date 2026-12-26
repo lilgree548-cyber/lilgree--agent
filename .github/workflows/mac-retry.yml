@@ -2,6 +2,11 @@ name: Retry Apple Silicon desktop build
 on:
   workflow_dispatch:
     inputs:
+      runner:
+        description: Apple Silicon for launch tests, Intel for cross-packaging if the ARM pool is unavailable
+        type: choice
+        options: [macos-26, macos-15-intel]
+        required: true
       windows_run:
         description: Main desktop run with a tested matching Windows installer
         type: string
@@ -11,7 +16,7 @@ permissions:
   actions: read
 jobs:
   mac:
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -31,9 +36,32 @@ jobs:
           npm run dist:mac
           ditto -c -k --keepParent dist/mac-arm64/LilGree.app dist/LilGree-0.4.0-macOS-arm64.zip
           ditto -xk dist/LilGree-0.4.0-macOS-arm64.zip "$RUNNER_TEMP/check"
-          export LILGREE_SMOKE="$RUNNER_TEMP/result.txt"
-          "$RUNNER_TEMP/check/LilGree.app/Contents/MacOS/LilGree" || { cat "$LILGREE_SMOKE"; exit 1; }
-          grep PASS "$LILGREE_SMOKE"
+          bundle="$RUNNER_TEMP/check/LilGree.app"
+          lipo -verify_arch arm64 "$bundle/Contents/MacOS/LilGree"
+          lipo -verify_arch arm64 "$bundle/Contents/Resources/runtime/offline/llama-server"
+          test -x "$bundle/Contents/Resources/runtime/offline/llama-server"
+          test ! -e "$bundle/Contents/Resources/runtime/offline/model.gguf"
+          if [[ "$(uname -m)" = arm64 ]]; then
+            export LILGREE_SMOKE="$RUNNER_TEMP/result.txt"
+            "$bundle/Contents/MacOS/LilGree" || { cat "$LILGREE_SMOKE"; exit 1; }
+            grep PASS "$LILGREE_SMOKE"
+          else
+            codesign --verify --deep --verbose "$bundle"
+            cd "$bundle/Contents/Resources/local"
+            export LILGREE_HOME="$RUNNER_TEMP/smoke"
+            node --input-type=module -e '
+              import { once } from "node:events"
+              process.env.PORT = "0"
+              const { server } = await import("./server.js")
+              if (!server.listening) await once(server,"listening")
+              const api = "http://127.0.0.1:"+server.address().port
+              const data = await (await fetch(api+"/api/state",{headers:{"X-LilGree":"1"}})).json()
+              if(data.agents.length < 8) throw Error("Missing cards")
+              for (const file of ["", "studio.js","style.css","app.js","purify.js","ocr.js"]) {
+                if (!(await fetch(api+"/"+file)).ok) throw Error("Missing "+file)
+              }
+              server.close()'
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: release-macos
